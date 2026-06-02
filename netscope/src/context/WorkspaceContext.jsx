@@ -83,6 +83,7 @@ export function WorkspaceProvider({ children, onNavigate }) {
     if (type === "cve")     setCves(prev     => prev.filter(x => x.id !== id));
     if (type === "cred")    setCreds(prev    => prev.filter(x => x.id !== id));
     if (type === "finding") setFindings(prev => prev.filter(x => x.id !== id));
+    if (type === "session") setSessions(prev => prev.filter(x => x.id !== id));
   }, []);
 
   const clearBoard = useCallback(() => {
