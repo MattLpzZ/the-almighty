@@ -3,7 +3,7 @@ import { useWorkspace } from "../context/WorkspaceContext.jsx";
 
 const TABS = ["Targets", "Ports", "CVEs", "Creds", "Findings", "Sessions"];
 
-function Row({ label, sub, onRemove, onSend, sendOptions = [] }) {
+function Row({ label, sub, onRemove, sendOptions = [] }) {
   const [open, setOpen] = useState(false);
   return (
     <div style={{ padding: "6px 10px", borderBottom: "1px solid #0a0e18", display: "flex", alignItems: "center", gap: 6 }}>
