@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import AIPanel from "./components/AIPanel.jsx";
 import LiveFooter from "./components/LiveFooter.jsx";
+import TargetBoard from "./components/TargetBoard.jsx";
+import { useWorkspace } from "./context/WorkspaceContext.jsx";
 
 const PAGES = [
   { id: "mission",     icon: "◎",  label: "Mission",      color: "#ff2d55", sub: "Auto Pentest",
@@ -29,6 +31,13 @@ const PAGES = [
     help: "Buscador de datos filtrados en brechas de seguridad públicas. Busca emails, dominios y usuarios en bases de datos de leaks para identificar credenciales comprometidas." },
   { id: "bincheck",    icon: "💳", label: "BIN Checker",  color: "#bf5af2", sub: "Card Intel",
     help: "Verificador de BINs de tarjetas bancarias. Identifica banco emisor, tipo de tarjeta y país de origen. Útil para auditorías de sistemas de pago en ecommerce." },
+  { id: "xss",      icon: "⚡", label: "XSS Tester",    color: "#ff9f0a", sub: "Reflejo/DOM",  help: "Detecta vulnerabilidades XSS reflejadas inyectando payloads en parámetros GET/POST." },
+  { id: "ssrf",     icon: "🔁", label: "SSRF / CORS",   color: "#ff6b35", sub: "Server-Side",  help: "Prueba SSRF mandando el servidor contra URLs internas, y detecta CORS mal configurado." },
+  { id: "jwt",      icon: "🔐", label: "JWT Analyzer",  color: "#bf5af2", sub: "Token Attack", help: "Decodifica JWTs, prueba algoritmo none y bruteforcea el secret con wordlist." },
+  { id: "hash",     icon: "🔓", label: "Hash Cracker",  color: "#0a84ff", sub: "Wordlist",     help: "Identifica tipo de hash y lo crackea contra rockyou u otra wordlist." },
+  { id: "encoder",  icon: "🔄", label: "Encoder",       color: "#32d74b", sub: "Encode/Decode",help: "Convierte entre Base64, URL, HTML, Hex, ROT13 y JWT decode." },
+  { id: "repeater", icon: "↩",  label: "HTTP Repeater", color: "#ffd60a", sub: "Request",      help: "Envía requests HTTP con control total de método, headers y body. Mini Burp Repeater." },
+  { id: "apifuzz",  icon: "🕸",  label: "API Fuzzer",   color: "#ff2d55", sub: "Endpoints",    help: "Enumera endpoints REST probando paths comunes, detecta 200/403/500 responses." },
 ];
 
 function NavItem({ page, active, expanded, onClick }) {
@@ -132,6 +141,7 @@ export default function OSShell({ page, onNavigate, children }) {
   const [aiOpen,       setAiOpen]       = useState(false);
   const [aiStatus,     setAiStatus]     = useState("checking");
   const [vaultDocs,    setVaultDocs]    = useState(0);
+  const { boardOpen } = useWorkspace();
 
   useEffect(() => {
     const check = () => fetch("http://localhost:7860/api/models")
@@ -261,6 +271,9 @@ export default function OSShell({ page, onNavigate, children }) {
         </main>
         <LiveFooter page={page} onNavigate={onNavigate} aiStatus={aiStatus} vaultDocs={vaultDocs} />
       </div>
+
+      {/* TARGET BOARD */}
+      {boardOpen && <TargetBoard />}
 
       {/* RIGHT AI PANEL */}
       <aside style={{
