@@ -1,0 +1,16 @@
+{
+  "hit_patterns": [],
+  "miss_patterns": [
+    "filetype:pdf",
+    "site:arxiv.org",
+    "site:reddit.com",
+    "site:medium.com",
+    "site:stackoverflow.com",
+    "site:github.com"
+  ],
+  "good_domains": [],
+  "bad_domains": [],
+  "topic_hits": {},
+  "total": 8,
+  "hits": 0
+}

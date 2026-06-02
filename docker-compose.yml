@@ -1,0 +1,65 @@
+services:
+
+  # Compila React antes de arrancar el backend
+  frontend-build:
+    image: node:20-alpine
+    container_name: h4ck-os-frontend-build
+    working_dir: /app
+    volumes:
+      - ./netscope:/app
+      - /app/node_modules
+      - frontend_dist:/app/dist
+    command: sh -c "npm install --silent && npm run build"
+
+  core:
+    build: ./core
+    container_name: h4ck-os-core
+    ports:
+      - "7860:7860"
+    volumes:
+      - ./core:/app
+      - "G:\\Mi unidad\\VaultOB2:/app/VAULT"
+      - hf-cache:/root/.cache/huggingface
+      - frontend_dist:/app/static   # React compilado servido desde FastAPI
+    environment:
+      - OLLAMA_URL=http://host.docker.internal:11434
+      - VAULT_DIR=/app/VAULT
+      - ANONYMIZED_TELEMETRY=false
+      - CHROMA_TELEMETRY=false
+      - OLLAMA_MODEL=dolphin-llama3
+      - MSF_RPC_HOST=msf
+      - MSF_RPC_PORT=55553
+      - MSF_RPC_PASS=h4ckos
+      - LHOST=192.168.1.100
+    command: uvicorn server:app --host 0.0.0.0 --port 7860 --reload
+    depends_on:
+      frontend-build:
+        condition: service_completed_successfully
+    labels:
+      - "com.docker.desktop.open-url=http://localhost:7860"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:7860/api/models', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
+
+  # Metasploit Framework — RPC daemon
+  msf:
+    image: metasploitframework/metasploit-framework
+    container_name: h4ck-os-msf
+    ports:
+      - "4444:4444"
+      - "4445:4445"
+      - "4446:4446"
+    command: bash -c "msfrpcd -P h4ckos -S -a 0.0.0.0 -p 55553 -f 2>&1 || msfconsole -q -x \"load msgrpc Pass=h4ckos ServerHost=0.0.0.0 ServerPort=55553 SSL=false; sleep 99999\""
+    healthcheck:
+      test: ["CMD-SHELL", "ruby -e \"require 'socket'; TCPSocket.new('127.0.0.1', 55553).close\" 2>/dev/null && echo ok || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 24
+      start_period: 180s
+
+volumes:
+  hf-cache:
+  frontend_dist:
