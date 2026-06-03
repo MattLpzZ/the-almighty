@@ -30,6 +30,15 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
 # Instalar el resto (torch ya satisfecho, no se re-descarga con CUDA)
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Instalar passlib con soporte bcrypt para hash cracking
+RUN pip install --no-cache-dir passlib[bcrypt]
+
+# Crear directorio de wordlists
+RUN mkdir -p /opt/wordlists
+
+# Copiar wordlist de endpoints de API
+COPY ../wordlists/api-endpoints.txt /opt/wordlists/api-endpoints.txt
+
 COPY . .
 
 CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "7860"]

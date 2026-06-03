@@ -21,6 +21,7 @@ services:
       - "G:\\Mi unidad\\VaultOB2:/app/VAULT"
       - hf-cache:/root/.cache/huggingface
       - frontend_dist:/app/static   # React compilado servido desde FastAPI
+      # Mount rockyou.txt for hash cracking: - /path/to/rockyou.txt:/opt/wordlists/rockyou.txt:ro
     environment:
       - OLLAMA_URL=http://host.docker.internal:11434
       - VAULT_DIR=/app/VAULT
