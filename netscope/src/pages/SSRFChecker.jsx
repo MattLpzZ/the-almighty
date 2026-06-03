@@ -4,7 +4,7 @@ import { useWorkspace } from "../context/WorkspaceContext.jsx";
 
 export default function SSRFChecker() {
   const [url, setUrl] = useState("");
-  const { pendingAction, setPendingAction, addFinding } = useWorkspace();
+  const { pendingAction, setPendingAction, addFinding, activeTarget } = useWorkspace();
 
   useEffect(() => {
     if (pendingAction?.toolId === "ssrf") {
@@ -13,6 +13,10 @@ export default function SSRFChecker() {
       setPendingAction(null);
     }
   }, [pendingAction, setPendingAction]);
+
+  useEffect(() => {
+    if (activeTarget && !url) setUrl(activeTarget.startsWith("http") ? activeTarget : `http://${activeTarget}`);
+  }, [activeTarget]);
 
   function onResult(lines) {
     lines.forEach(l => {

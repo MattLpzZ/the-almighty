@@ -6,7 +6,7 @@ export default function APIFuzzer() {
   const [baseUrl,  setBaseUrl]  = useState("");
   const [wordlist, setWordlist] = useState("/opt/wordlists/api-endpoints.txt");
   const [methods,  setMethods]  = useState(["GET"]);
-  const { pendingAction, setPendingAction, addFinding } = useWorkspace();
+  const { pendingAction, setPendingAction, addFinding, activeTarget } = useWorkspace();
 
   useEffect(() => {
     if (pendingAction?.toolId === "apifuzz") {
@@ -15,6 +15,10 @@ export default function APIFuzzer() {
       setPendingAction(null);
     }
   }, [pendingAction, setPendingAction]);
+
+  useEffect(() => {
+    if (activeTarget && !baseUrl) setBaseUrl(activeTarget.startsWith("http") ? activeTarget : `http://${activeTarget}`);
+  }, [activeTarget]);
 
   function toggleMethod(m) {
     setMethods(prev => prev.includes(m) ? prev.filter(x => x !== m) : [...prev, m]);

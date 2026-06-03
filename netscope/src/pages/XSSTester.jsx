@@ -6,7 +6,7 @@ export default function XSSTester() {
   const [url,    setUrl]    = useState("");
   const [params, setParams] = useState("");
   const [method, setMethod] = useState("GET");
-  const { pendingAction, setPendingAction, addFinding } = useWorkspace();
+  const { pendingAction, setPendingAction, addFinding, activeTarget } = useWorkspace();
 
   useEffect(() => {
     if (pendingAction?.toolId === "xss") {
@@ -15,6 +15,10 @@ export default function XSSTester() {
       setPendingAction(null);
     }
   }, [pendingAction, setPendingAction]);
+
+  useEffect(() => {
+    if (activeTarget && !url) setUrl(activeTarget.startsWith("http") ? activeTarget : `http://${activeTarget}`);
+  }, [activeTarget]);
 
   function onResult(lines) {
     lines.forEach(l => {

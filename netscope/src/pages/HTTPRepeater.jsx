@@ -12,7 +12,7 @@ export default function HTTPRepeater() {
   const [loading,  setLoading]  = useState(false);
   const [response, setResponse] = useState(null);
   const [history,  setHistory]  = useState(() => { try { return JSON.parse(localStorage.getItem("h4ck_repeater_hist") || "[]"); } catch { return []; } });
-  const { pendingAction, setPendingAction } = useWorkspace();
+  const { pendingAction, setPendingAction, activeTarget } = useWorkspace();
 
   useEffect(() => {
     if (pendingAction?.toolId === "repeater") {
@@ -21,6 +21,10 @@ export default function HTTPRepeater() {
       setPendingAction(null);
     }
   }, [pendingAction, setPendingAction]);
+
+  useEffect(() => {
+    if (activeTarget && !url) setUrl(activeTarget.startsWith("http") ? activeTarget : `http://${activeTarget}`);
+  }, [activeTarget]);
 
   function parseHeaders(raw) {
     const obj = {};

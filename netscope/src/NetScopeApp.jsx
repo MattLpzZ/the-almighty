@@ -58,7 +58,7 @@ export default function NetScopeApp({ onBack }) {
   const [credentials, setCredentials]   = useState([]);
   const [credSearch, setCredSearch]     = useState("");
   const [credStats, setCredStats]       = useState(null);
-  const { addTarget, addPort, addCve, addEvent: boardEvent, launchTool } = useWorkspace();
+  const { addTarget, addPort, addCve, addEvent: boardEvent, launchTool, setActiveTarget, activeTarget } = useWorkspace();
   const IA_URL = "http://localhost:7860";
 
   // ── Agent mode ──────────────────────────────────────────────────────────────
@@ -777,7 +777,7 @@ export default function NetScopeApp({ onBack }) {
                 <>
                   {filtered.length === 0 && <div style={{ padding: 20, textAlign: "center", color: "#2a3345", fontSize: 10 }}>Inicie un escaneo</div>}
                   {filtered.map(d => (
-                    <div key={d.ip} onClick={() => setSelected(d.ip === selected ? null : d.ip)}
+                    <div key={d.ip} onClick={() => { setSelected(d.ip === selected ? null : d.ip); if (d.ip !== selected) setActiveTarget(d.ip); }}
                       style={{ padding: "7px 10px", borderBottom: "1px solid #0a0e18", cursor: "pointer", background: d.ip === selected ? "#0e1424" : "transparent", transition: "background .08s" }}
                       onMouseEnter={e => { if (d.ip !== selected) e.currentTarget.style.background = "#0b0f1a"; }}
                       onMouseLeave={e => { if (d.ip !== selected) e.currentTarget.style.background = "transparent"; }}>
@@ -1204,7 +1204,13 @@ export default function NetScopeApp({ onBack }) {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingRight: 24 }}>
                 <div>
                   <div style={{ fontSize: 7, color: "#3a4555", letterSpacing: 2 }}>HOST INTELLIGENCE</div>
-                  <div style={{ fontSize: 15, fontWeight: 800, color: "#32d74b", fontFamily: "'Orbitron'", marginTop: 2 }}>{selDev.ip}</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: "#32d74b", fontFamily: "'Orbitron'" }}>{selDev.ip}</div>
+                    {activeTarget === selDev.ip
+                      ? <span style={{ fontSize: 7, color: "#32d74b", background: "#32d74b15", border: "1px solid #32d74b40", borderRadius: 3, padding: "1px 6px", letterSpacing: 1 }}>⊙ ACTIVO</span>
+                      : <button onClick={() => setActiveTarget(selDev.ip)} style={{ fontSize: 7, color: "#32d74b", background: "#32d74b10", border: "1px solid #32d74b30", borderRadius: 3, padding: "1px 6px", cursor: "pointer", letterSpacing: 1 }}>⊙ SET TARGET</button>
+                    }
+                  </div>
                   {selDev.honeypot && <span style={{ fontSize: 8, color: "#ffd60a", background: "#ffd60a12", padding: "1px 6px", borderRadius: 3, marginTop: 3, display: "inline-block" }}>🍯 Posible Honeypot</span>}
                 </div>
                 <div style={{ width: 50, height: 50, borderRadius: "50%", border: `3px solid ${sc(selDev.score)}`, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: `0 0 20px ${sc(selDev.score)}18` }}>

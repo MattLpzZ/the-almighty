@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import AIPanel from "./components/AIPanel.jsx";
 import LiveFooter from "./components/LiveFooter.jsx";
 import TargetBoard from "./components/TargetBoard.jsx";
+import ActiveTargetBar from "./components/ActiveTargetBar.jsx";
 import { useWorkspace } from "./context/WorkspaceContext.jsx";
 
 const PAGES = [
@@ -267,6 +268,7 @@ export default function OSShell({ page, onNavigate, children }) {
       {/* MAIN + FOOTER */}
       <div style={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
         <main style={{ flex: 1, overflow: "hidden", position: "relative", display: "flex", flexDirection: "column" }}>
+          <ActiveTargetBar />
           {children}
         </main>
         <LiveFooter page={page} onNavigate={onNavigate} aiStatus={aiStatus} vaultDocs={vaultDocs} />

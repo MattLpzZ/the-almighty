@@ -7,7 +7,7 @@ export default function SQLiTester() {
   const [data,  setData]  = useState("");
   const [level, setLevel] = useState(1);
   const [risk,  setRisk]  = useState(1);
-  const { pendingAction, setPendingAction, addFinding } = useWorkspace();
+  const { pendingAction, setPendingAction, addFinding, activeTarget } = useWorkspace();
 
   useEffect(() => {
     if (pendingAction?.toolId === "sqli") {
@@ -16,6 +16,10 @@ export default function SQLiTester() {
       setPendingAction(null);
     }
   }, [pendingAction, setPendingAction]);
+
+  useEffect(() => {
+    if (activeTarget && !url) setUrl(activeTarget.startsWith("http") ? activeTarget : `http://${activeTarget}`);
+  }, [activeTarget]);
 
   function onResult(lines) {
     lines.forEach(l => {

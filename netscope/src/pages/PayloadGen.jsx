@@ -20,7 +20,7 @@ export default function PayloadGen() {
   const [lhost,   setLhost]   = useState("192.168.1.100");
   const [lport,   setLport]   = useState("4444");
   const [fmt,     setFmt]     = useState("elf");
-  const { pendingAction, setPendingAction } = useWorkspace();
+  const { pendingAction, setPendingAction, activeTarget } = useWorkspace();
 
   useEffect(() => {
     if (pendingAction?.toolId === "payloadgen") {
@@ -29,6 +29,10 @@ export default function PayloadGen() {
       setPendingAction(null);
     }
   }, [pendingAction, setPendingAction]);
+
+  useEffect(() => {
+    if (activeTarget && !lhost && !activeTarget.startsWith("http")) setLhost(activeTarget);
+  }, [activeTarget]);
 
   const S = { width: "100%", background: "#04060d", border: "1px solid #1a2540", borderRadius: 5, padding: "6px 8px", color: "#c8ccd4", fontSize: 9, fontFamily: "inherit" };
   const L = { fontSize: 8, color: "#4a5568", letterSpacing: 1, marginBottom: 4, display: "block" };

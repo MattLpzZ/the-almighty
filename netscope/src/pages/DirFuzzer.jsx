@@ -5,7 +5,7 @@ import { useWorkspace } from "../context/WorkspaceContext.jsx";
 export default function DirFuzzer() {
   const [url, setUrl]   = useState("");
   const [ext, setExt]   = useState("");
-  const { pendingAction, setPendingAction, addFinding } = useWorkspace();
+  const { pendingAction, setPendingAction, addFinding, activeTarget } = useWorkspace();
 
   useEffect(() => {
     if (pendingAction?.toolId === "dirfuzzer") {
@@ -14,6 +14,10 @@ export default function DirFuzzer() {
       setPendingAction(null);
     }
   }, [pendingAction, setPendingAction]);
+
+  useEffect(() => {
+    if (activeTarget && !url) setUrl(activeTarget.startsWith("http") ? activeTarget : `http://${activeTarget}`);
+  }, [activeTarget]);
 
   function onResult(lines) {
     lines.forEach(l => {

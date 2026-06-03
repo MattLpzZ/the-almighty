@@ -5,7 +5,7 @@ import { useWorkspace } from "../context/WorkspaceContext.jsx";
 export default function VulnScanner() {
   const [target, setTarget] = useState("");
   const [port,   setPort]   = useState("80");
-  const { pendingAction, setPendingAction, addFinding, addCve } = useWorkspace();
+  const { pendingAction, setPendingAction, addFinding, addCve, activeTarget } = useWorkspace();
 
   useEffect(() => {
     if (pendingAction?.toolId === "vulnscan") {
@@ -14,6 +14,10 @@ export default function VulnScanner() {
       setPendingAction(null);
     }
   }, [pendingAction, setPendingAction]);
+
+  useEffect(() => {
+    if (activeTarget && !target) setTarget(activeTarget);
+  }, [activeTarget]);
 
   function onResult(lines) {
     const cveRe = /CVE-\d{4}-\d+/g;

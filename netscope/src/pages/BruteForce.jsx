@@ -11,7 +11,7 @@ export default function BruteForce() {
   const [port,  setPort]  = useState("22");
   const [user,  setUser]  = useState("admin");
   const [passwords, setPasswords] = useState("");
-  const { pendingAction, setPendingAction, addCred } = useWorkspace();
+  const { pendingAction, setPendingAction, addCred, activeTarget } = useWorkspace();
 
   useEffect(() => {
     if (pendingAction?.toolId === "bruteforce") {
@@ -22,6 +22,10 @@ export default function BruteForce() {
       setPendingAction(null);
     }
   }, [pendingAction, setPendingAction]);
+
+  useEffect(() => {
+    if (activeTarget && !host) setHost(activeTarget);
+  }, [activeTarget]);
 
   function onResult(lines) {
     lines.forEach(l => {
