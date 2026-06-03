@@ -6,6 +6,7 @@ import {
 } from "../utils/scraper.js";
 import { exportReconXLSX } from "../utils/excel.js";
 import ProxyPanel from "./ProxyPanel.jsx";
+import BoardButton from "./BoardButton.jsx";
 
 const RISK_COLOR = { critical: "#ff2d55", high: "#ff6b35", medium: "#ffd60a", low: "#32d74b" };
 const FILE_TYPE_COLOR = { documents: "#0a84ff", archives: "#ff6b35", databases: "#ff2d55", code: "#bf5af2", config: "#ffd60a", media: "#32d74b", data: "#64d2ff" };
@@ -940,7 +941,10 @@ export default function WebRecon() {
                   <div key={s} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "5px 12px", borderBottom: "1px solid #0a0e18" }}>
                     <a href={`https://${s}`} target="_blank" rel="noopener noreferrer"
                       style={{ fontSize: 10, color: "#0a84ff", textDecoration: "none", fontFamily: "monospace" }}>{s}</a>
-                    <Badge text="TLS" color="#0a84ff" />
+                    <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                      <Badge text="TLS" color="#0a84ff" />
+                      <BoardButton item={{ value: s, type: "domain", addedFrom: "webrecon" }} type="domain" />
+                    </div>
                   </div>
                 ))}
               </Section>
