@@ -37,7 +37,7 @@ RUN pip install --no-cache-dir passlib[bcrypt]
 RUN mkdir -p /opt/wordlists
 
 # Copiar wordlist de endpoints de API
-COPY ../wordlists/api-endpoints.txt /opt/wordlists/api-endpoints.txt
+COPY wordlists/api-endpoints.txt /opt/wordlists/api-endpoints.txt
 
 COPY . .
 

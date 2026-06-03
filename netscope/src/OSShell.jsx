@@ -273,7 +273,7 @@ export default function OSShell({ page, onNavigate, children }) {
       </div>
 
       {/* TARGET BOARD */}
-      {boardOpen && <TargetBoard />}
+      <TargetBoard />
 
       {/* RIGHT AI PANEL */}
       <aside style={{
