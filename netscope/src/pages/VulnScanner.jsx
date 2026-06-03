@@ -39,6 +39,7 @@ export default function VulnScanner() {
       endpoint="/api/tools/vulnscan"
       buildBody={() => target.trim() ? { target: target.trim(), port } : null}
       onResult={onResult}
+      docsUrl="https://github.com/sullo/nikto/wiki"
       renderControls={running => (
         <>
           <label style={L}>TARGET (IP o dominio)</label>

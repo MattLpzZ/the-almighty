@@ -35,6 +35,7 @@ export default function SSRFChecker() {
       endpoint="/api/tools/ssrf"
       buildBody={() => url.trim() ? { url: url.trim() } : null}
       onResult={onResult}
+      docsUrl="https://portswigger.net/web-security/ssrf"
       renderControls={running => (
         <>
           <label style={L}>URL TARGET</label>

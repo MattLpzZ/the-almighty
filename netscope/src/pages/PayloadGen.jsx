@@ -41,6 +41,7 @@ export default function PayloadGen() {
       color="#ffd60a"
       endpoint="/api/tools/payload"
       buildBody={() => lhost.trim() ? { payload, lhost: lhost.trim(), lport, fmt } : null}
+      docsUrl="https://docs.metasploit.com/docs/using-metasploit/basics/how-to-use-msfvenom.html"
       renderControls={running => (
         <>
           <label style={L}>PAYLOAD</label>

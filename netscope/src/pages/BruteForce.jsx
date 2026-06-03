@@ -42,6 +42,7 @@ export default function BruteForce() {
       endpoint="/api/tools/bruteforce"
       buildBody={() => host.trim() ? { target: host.trim(), protocol: proto, port, username: user, passwords } : null}
       onResult={onResult}
+      docsUrl="https://github.com/vanhauser-thc/thc-hydra"
       renderControls={running => (
         <>
           <label style={L}>HOST</label>

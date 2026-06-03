@@ -12,6 +12,7 @@ export default function ToolTerminal({
   buildBody,
   renderControls,
   onResult,
+  docsUrl,
 }) {
   const { addEvent, setToolActive } = useWorkspace();
   const [running, setRunning] = useState(false);
@@ -103,6 +104,12 @@ export default function ToolTerminal({
         <span style={{ fontSize: 16 }}>{icon}</span>
         <span style={{ fontFamily: "'Orbitron',monospace", fontSize: 11, fontWeight: 900,
                         color, letterSpacing: 3 }}>{title}</span>
+        {docsUrl && (
+          <a href={docsUrl} target="_blank" rel="noopener noreferrer"
+            style={{ fontSize: 7, padding: "2px 8px", background: "#0a84ff10", border: "1px solid #0a84ff30", borderRadius: 3, color: "#0a84ff", cursor: "pointer", textDecoration: "none", letterSpacing: 0.5, fontFamily: "inherit" }}>
+            📚 Docs
+          </a>
+        )}
         <div style={{ flex: 1 }} />
         {status && <span style={{ fontSize: 7, color: "#4a5568", letterSpacing: 1 }}>{status}</span>}
         {running && (

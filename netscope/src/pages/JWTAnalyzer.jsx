@@ -43,6 +43,7 @@ export default function JWTAnalyzer() {
       endpoint="/api/tools/jwt"
       buildBody={() => token.trim() ? { token: token.trim(), mode, wordlist } : null}
       onResult={onResult}
+      docsUrl="https://jwt.io/introduction"
       renderControls={running => (
         <>
           <label style={L}>JWT TOKEN</label>

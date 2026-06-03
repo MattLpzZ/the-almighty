@@ -40,6 +40,7 @@ export default function DirFuzzer() {
       endpoint="/api/tools/dirfuzz"
       buildBody={() => url.trim() ? { url: url.trim(), ext: ext.trim() } : null}
       onResult={onResult}
+      docsUrl="https://github.com/OJ/gobuster"
       renderControls={running => (
         <>
           <label style={L}>URL BASE</label>

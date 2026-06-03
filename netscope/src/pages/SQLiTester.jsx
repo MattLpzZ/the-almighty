@@ -37,6 +37,7 @@ export default function SQLiTester() {
       endpoint="/api/tools/sqli"
       buildBody={() => url.trim() ? { url: url.trim(), data, level, risk } : null}
       onResult={onResult}
+      docsUrl="https://sqlmap.org/"
       renderControls={running => (
         <>
           <label style={L}>URL TARGET</label>

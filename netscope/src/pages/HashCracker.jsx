@@ -36,6 +36,7 @@ export default function HashCracker() {
       endpoint="/api/tools/hash"
       buildBody={() => hash.trim() ? { hash: hash.trim(), wordlist } : null}
       onResult={onResult}
+      docsUrl="https://hashcat.net/wiki/"
       renderControls={running => (
         <>
           <label style={L}>HASH</label>

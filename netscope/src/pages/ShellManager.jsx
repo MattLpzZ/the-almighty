@@ -56,6 +56,10 @@ export default function ShellManager() {
       <div style={{ height: 44, display: "flex", alignItems: "center", gap: 10, padding: "0 16px", borderBottom: "1px solid #0e1424", flexShrink: 0 }}>
         <span style={{ fontSize: 16 }}>🐚</span>
         <span style={{ fontFamily: "'Orbitron',monospace", fontSize: 11, fontWeight: 900, color: "#32d74b", letterSpacing: 3 }}>SHELL MANAGER</span>
+        <a href="https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Methodology%20and%20Resources/Reverse%20Shell%20Cheatsheet.md" target="_blank" rel="noopener noreferrer"
+          style={{ fontSize: 7, padding: "2px 8px", background: "#0a84ff10", border: "1px solid #0a84ff30", borderRadius: 3, color: "#0a84ff", textDecoration: "none", letterSpacing: 0.5, fontFamily: "inherit" }}>
+          📚 Cheatsheet
+        </a>
         <div style={{ flex: 1 }} />
         <button onClick={refresh} disabled={loading}
           style={{ fontSize: 8, padding: "4px 12px", background: "#32d74b10", border: "1px solid #32d74b30", borderRadius: 4, color: "#32d74b", cursor: "pointer" }}>

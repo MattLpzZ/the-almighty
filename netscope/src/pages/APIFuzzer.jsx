@@ -43,6 +43,7 @@ export default function APIFuzzer() {
       endpoint="/api/tools/apifuzz"
       buildBody={() => baseUrl.trim() && methods.length > 0 ? { base_url: baseUrl.trim(), wordlist, methods } : null}
       onResult={onResult}
+      docsUrl="https://owasp.org/www-project-web-security-testing-guide/"
       renderControls={running => (
         <>
           <label style={L}>BASE URL</label>

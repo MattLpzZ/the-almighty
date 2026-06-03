@@ -144,6 +144,10 @@ export default function MSFConsole() {
           <span style={{ width: 6, height: 6, borderRadius: "50%", background: statusColor, boxShadow: status === "online" ? `0 0 6px ${statusColor}` : "none" }} />
           <span style={{ fontSize: 7, color: statusColor, letterSpacing: 1 }}>MSF {status.toUpperCase()}</span>
         </div>
+        <a href="https://docs.metasploit.com/" target="_blank" rel="noopener noreferrer"
+          style={{ fontSize: 7, padding: "2px 8px", background: "#0a84ff10", border: "1px solid #0a84ff30", borderRadius: 3, color: "#0a84ff", textDecoration: "none", letterSpacing: 0.5, fontFamily: "inherit" }}>
+          📚 Docs
+        </a>
         <div style={{ flex: 1 }} />
         {QUICK.map(q => (
           <button key={q.label} onClick={() => send(q.cmd)}

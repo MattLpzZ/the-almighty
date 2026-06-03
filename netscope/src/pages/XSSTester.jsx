@@ -37,6 +37,7 @@ export default function XSSTester() {
       endpoint="/api/tools/xss"
       buildBody={() => url.trim() ? { url: url.trim(), params: params.split(",").map(s => s.trim()).filter(Boolean), method } : null}
       onResult={onResult}
+      docsUrl="https://owasp.org/www-community/attacks/xss/"
       renderControls={running => (
         <>
           <label style={L}>URL TARGET</label>

@@ -30,6 +30,10 @@ export default function EncoderDecoder() {
       <div style={{ height: 44, display: "flex", alignItems: "center", gap: 10, padding: "0 16px", borderBottom: "1px solid #0e1424", flexShrink: 0 }}>
         <span style={{ fontSize: 16 }}>🔄</span>
         <span style={{ fontFamily: "'Orbitron',monospace", fontSize: 11, fontWeight: 900, color: "#32d74b", letterSpacing: 3 }}>ENCODER / DECODER</span>
+        <a href="https://gchq.github.io/CyberChef/" target="_blank" rel="noopener noreferrer"
+          style={{ fontSize: 7, padding: "2px 8px", background: "#0a84ff10", border: "1px solid #0a84ff30", borderRadius: 3, color: "#0a84ff", textDecoration: "none", letterSpacing: 0.5, fontFamily: "inherit" }}>
+          📚 CyberChef
+        </a>
       </div>
 
       <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
