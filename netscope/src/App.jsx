@@ -14,6 +14,13 @@ import VulnScanner    from "./pages/VulnScanner.jsx";
 import SQLiTester     from "./pages/SQLiTester.jsx";
 import BruteForce     from "./pages/BruteForce.jsx";
 import PayloadGen     from "./pages/PayloadGen.jsx";
+import XSSTester      from "./pages/XSSTester.jsx";
+import SSRFChecker    from "./pages/SSRFChecker.jsx";
+import JWTAnalyzer    from "./pages/JWTAnalyzer.jsx";
+import HashCracker    from "./pages/HashCracker.jsx";
+import EncoderDecoder from "./pages/EncoderDecoder.jsx";
+import HTTPRepeater   from "./pages/HTTPRepeater.jsx";
+import APIFuzzer      from "./pages/APIFuzzer.jsx";
 
 const TOOLS = [
   { id: "mission",     C: MissionPanel   },
@@ -29,6 +36,13 @@ const TOOLS = [
   { id: "sqli",        C: SQLiTester     },
   { id: "bruteforce",  C: BruteForce     },
   { id: "payloadgen",  C: PayloadGen     },
+  { id: "xss",         C: XSSTester      },
+  { id: "ssrf",        C: SSRFChecker    },
+  { id: "jwt",         C: JWTAnalyzer    },
+  { id: "hash",        C: HashCracker    },
+  { id: "encoder",     C: EncoderDecoder },
+  { id: "repeater",    C: HTTPRepeater   },
+  { id: "apifuzz",     C: APIFuzzer      },
 ];
 
 export default function App() {
