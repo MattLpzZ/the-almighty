@@ -8,6 +8,7 @@ import { randIP, isValid, sc, rc, catColor } from "./utils/helpers.js";
 import { genDevice } from "./utils/deviceGen.js";
 import { exportNetScopeXLSX } from "./utils/excel.js";
 import { scanIPReal, enrichVulnsNVD } from "./utils/osint.js";
+import { useWorkspace } from "./context/WorkspaceContext.jsx";
 
 export default function NetScopeApp({ onBack }) {
   const [query, setQuery] = useState("");
@@ -57,6 +58,7 @@ export default function NetScopeApp({ onBack }) {
   const [credentials, setCredentials]   = useState([]);
   const [credSearch, setCredSearch]     = useState("");
   const [credStats, setCredStats]       = useState(null);
+  const { addTarget, addPort, addCve, addEvent: boardEvent } = useWorkspace();
   const IA_URL = "http://localhost:7860";
 
   // ── Agent mode ──────────────────────────────────────────────────────────────
@@ -218,6 +220,11 @@ export default function NetScopeApp({ onBack }) {
         `[*] ✓ Score: ${d.score}/100 | ${d.open.length} puertos | Datos live`,
       ]);
       setSelected(target);
+      // Auto-push to Target Board
+      addTarget({ value: target, type: "ip", addedFrom: "netscope" });
+      d.open.forEach(p => addPort({ targetId: target, port: p.port, service: p.n, state: "open", protocol: "tcp" }));
+      d.vulns.forEach(v => addCve({ targetId: target, cveId: v.id, cvss: v.s, description: v.name || "", msfModule: "" }));
+      if (d.open.length || d.vulns.length) boardEvent("NETSCOPE", `${target}: ${d.open.length} puertos y ${d.vulns.length} CVEs → Board`, "info");
       setScanHistory(prev => [{ ts: Date.now(), ip: target, org: d.org, cc: d.cc, country: d.country, ports: d.open.length, vulns: d.vulns.length, score: d.score, honeypot: d.honeypot, isReal: true }, ...prev].slice(0, 200));
       if (d.vulns.length > 0) {
         setLines(p => [...p.slice(-80), `[*] Enriqueciendo CVEs con NVD...`]);
