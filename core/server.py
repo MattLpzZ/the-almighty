@@ -2478,6 +2478,40 @@ async def vault_stats():
     except Exception:
         return {"docs": 0}
 
+# ── Stub endpoints (called by frontend, placeholder implementations) ────────
+@app.get("/api/engagements")
+async def get_engagements():
+    return {"engagements": []}
+
+class EngagementBody(BaseModel):
+    name: str
+    target: str = ""
+    notes: str = ""
+
+@app.post("/api/engagements")
+async def create_engagement(body: EngagementBody):
+    return {"id": str(uuid.uuid4()), "name": body.name, "target": body.target, "notes": body.notes, "created": datetime.now().isoformat()}
+
+@app.get("/api/scope")
+async def get_scope():
+    return {"ranges": "", "notes": ""}
+
+class ScopeBody(BaseModel):
+    ranges: str = ""
+    notes: str  = ""
+
+@app.post("/api/scope")
+async def save_scope(body: ScopeBody):
+    return {"ok": True}
+
+@app.get("/api/credentials")
+async def get_credentials():
+    return {"credentials": [], "total": 0}
+
+@app.get("/api/credentials/stats")
+async def get_credentials_stats():
+    return {"total": 0, "services": {}}
+
 @app.post("/api/vault/reindex")
 async def api_vault_reindex():
     global _retriever

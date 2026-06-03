@@ -58,7 +58,7 @@ export default function NetScopeApp({ onBack }) {
   const [credentials, setCredentials]   = useState([]);
   const [credSearch, setCredSearch]     = useState("");
   const [credStats, setCredStats]       = useState(null);
-  const { addTarget, addPort, addCve, addEvent: boardEvent } = useWorkspace();
+  const { addTarget, addPort, addCve, addEvent: boardEvent, launchTool } = useWorkspace();
   const IA_URL = "http://localhost:7860";
 
   // ── Agent mode ──────────────────────────────────────────────────────────────
@@ -580,6 +580,36 @@ export default function NetScopeApp({ onBack }) {
     if (searchQ) f = f.filter(d => d.ip.includes(searchQ) || d.dev.type.toLowerCase().includes(searchQ.toLowerCase()) || d.org.toLowerCase().includes(searchQ.toLowerCase()));
     return f;
   }, [devices, filterRisk, filterCountry, searchQ]);
+
+  function attackOptions(ip, p) {
+    const svc = (p.n || "").toLowerCase();
+    const port = p.port;
+    const opts = [];
+    if (["ssh"].includes(svc) || port === 22)
+      opts.push({ label: "🔑 Brute SSH", toolId: "bruteforce", data: { value: ip, port, service: "ssh" } });
+    if (["ftp"].includes(svc) || port === 21)
+      opts.push({ label: "🔑 Brute FTP", toolId: "bruteforce", data: { value: ip, port: 21, service: "ftp" } });
+    if (["telnet"].includes(svc) || port === 23)
+      opts.push({ label: "🔑 Brute Telnet", toolId: "bruteforce", data: { value: ip, port: 23, service: "telnet" } });
+    if (["http","https","http-alt","ssl/http"].includes(svc) || [80,443,8080,8443,8888,8000].includes(port)) {
+      opts.push({ label: "📂 Dir Fuzz", toolId: "dirfuzzer", data: { value: `http://${ip}${[443,8443].includes(port)?``:`:${port}`}` } });
+      opts.push({ label: "🔬 Vuln Scan", toolId: "vulnscan", data: { value: ip, port: String(port) } });
+      opts.push({ label: "🕸 API Fuzz", toolId: "apifuzz", data: { value: `http://${ip}:${port}` } });
+    }
+    if (["mysql"].includes(svc) || port === 3306)
+      opts.push({ label: "🔑 Brute MySQL", toolId: "bruteforce", data: { value: ip, port: 3306, service: "mysql" } });
+    if (["ms-sql-s","mssql"].includes(svc) || port === 1433)
+      opts.push({ label: "🔑 Brute MSSQL", toolId: "bruteforce", data: { value: ip, port: 1433, service: "mssql" } });
+    if (["netbios-ssn","microsoft-ds"].includes(svc) || [139,445].includes(port))
+      opts.push({ label: "💥 MSF SMB", toolId: "msf", data: { value: ip } });
+    if (["ms-wbt-server","rdp"].includes(svc) || port === 3389)
+      opts.push({ label: "💥 MSF RDP", toolId: "msf", data: { value: ip } });
+    if (["vnc"].includes(svc) || port === 5900)
+      opts.push({ label: "🔑 Brute VNC", toolId: "bruteforce", data: { value: ip, port: 5900, service: "vnc" } });
+    if (opts.length === 0)
+      opts.push({ label: "🔬 Vuln Scan", toolId: "vulnscan", data: { value: ip } });
+    return opts;
+  }
 
   const selDev = selected ? devices.find(d => d.ip === selected) : null;
   const stats = useMemo(() => {
@@ -1258,6 +1288,14 @@ export default function NetScopeApp({ onBack }) {
                     <span style={{ fontSize: 6, padding: "1px 4px", borderRadius: 3, background: `${rc(p.r)}12`, color: rc(p.r), fontWeight: 600 }}>{p.r}</span>
                   </div>
                   <div style={{ fontSize: 8, color: "#4a5568", marginTop: 2, fontStyle: "italic" }}>{p.banner}</div>
+                  <div style={{ display: "flex", gap: 3, flexWrap: "wrap", marginTop: 5 }}>
+                    {attackOptions(selDev.ip, p).map(o => (
+                      <button key={o.label} onClick={() => launchTool(o.toolId, o.data)}
+                        style={{ fontSize: 7, padding: "2px 7px", borderRadius: 3, background: "#32d74b0c", border: "1px solid #32d74b30", color: "#32d74b", cursor: "pointer", fontFamily: "inherit" }}>
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>
@@ -1273,6 +1311,16 @@ export default function NetScopeApp({ onBack }) {
                     </div>
                     <div style={{ fontSize: 8, color: "#8e8e93", marginTop: 2 }}>{v.desc}</div>
                     <div style={{ fontSize: 7, color: "#4a5568", marginTop: 2 }}>{v.id} • {v.sev}</div>
+                    <div style={{ display: "flex", gap: 3, marginTop: 5 }}>
+                      <button onClick={() => launchTool("msf", { value: selDev.ip, cveId: v.id, msfModule: v.msf || "" })}
+                        style={{ fontSize: 7, padding: "2px 7px", borderRadius: 3, background: "#ff2d5512", border: "1px solid #ff2d5540", color: "#ff2d55", cursor: "pointer", fontFamily: "inherit" }}>
+                        💥 Exploit MSF
+                      </button>
+                      <button onClick={() => launchTool("payloadgen", { value: selDev.ip })}
+                        style={{ fontSize: 7, padding: "2px 7px", borderRadius: 3, background: "#ffd60a0c", border: "1px solid #ffd60a30", color: "#ffd60a", cursor: "pointer", fontFamily: "inherit" }}>
+                        ⚡ Payload
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
