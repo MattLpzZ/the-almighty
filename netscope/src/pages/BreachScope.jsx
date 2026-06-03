@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import BoardButton from "../components/BoardButton.jsx";
 
 const HIBP_BREACHES  = "https://haveibeenpwned.com/api/v3/breaches";
 const GH_SEARCH      = "https://api.github.com/search/code";
@@ -83,6 +84,19 @@ function BreachCard({ b, selected, onClick }) {
           <span key={dc} style={{ fontSize: 6, padding: "1px 5px", borderRadius: 3, background: `${dcColor(dc)}12`, color: dcColor(dc), border: `1px solid ${dcColor(dc)}20` }}>{dc}</span>
         ))}
         {b.DataClasses.length > 5 && <span style={{ fontSize: 6, color: "#3a4555" }}>+{b.DataClasses.length - 5}</span>}
+      </div>
+      <div style={{ marginTop: 6, display: "flex", justifyContent: "flex-end" }}>
+        <BoardButton
+          item={{
+            value: b.Name,
+            type: "finding",
+            addedFrom: "breachscope",
+            detail: `Breach: ${b.Name} — ${(b.DataClasses || []).slice(0, 3).join(", ")}`,
+            url: b.Domain ? `https://${b.Domain}` : "",
+            severity: "high",
+          }}
+          type="finding"
+        />
       </div>
     </div>
   );
