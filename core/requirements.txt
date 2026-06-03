@@ -11,6 +11,7 @@ python-multipart
 beautifulsoup4
 markdown
 requests
+httpx
 python-nmap
 pymetasploit3
 fpdf2
