@@ -22,13 +22,11 @@ export default function ActiveTargetBar() {
   }
 
   const QUICK_TOOLS = [
-    { id: "netscope",   label: "NetScope",    icon: "⬡" },
-    { id: "vulnscan",   label: "Vuln",        icon: "🔬" },
-    { id: "dirfuzzer",  label: "DirFuzz",     icon: "📂" },
-    { id: "bruteforce", label: "Brute",       icon: "🔑" },
-    { id: "sqli",       label: "SQLi",        icon: "💉" },
-    { id: "recon",      label: "Recon",       icon: "🕷" },
-    { id: "msf",        label: "MSF",         icon: "💥" },
+    { id: "profiler", label: "Profiler", icon: "⊙" },
+    { id: "payment",  label: "Payment",  icon: "⬡" },
+    { id: "leads",    label: "Leads",    icon: "◈" },
+    { id: "pitch",    label: "Pitch",    icon: "◑" },
+    { id: "repeater", label: "Repeater", icon: "↩" },
   ];
 
   return (

@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback } from "react";
+import { BINS as BINS_DB, GATEWAYS as GW_DB } from "../data/bins-data.js";
 
 const SCHEME_COLOR = { visa: "#1a1f71", mastercard: "#eb001b", amex: "#007bc1", discover: "#ff6600", unionpay: "#de0000", maestro: "#6f2c91", jcb: "#003087", unknown: "#4a5568" };
 const TYPE_COLOR   = { credit: "#32d74b", debit: "#0a84ff", prepaid: "#ffd60a", unknown: "#8e8e93" };
@@ -58,29 +59,16 @@ function BINCard({ bin, full }) {
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
-export default function BINChecker({ onBack }) {
-  const [db, setDb]           = useState([]);
-  const [gateways, setGw]     = useState([]);
-  const [loadErr, setLoadErr] = useState(null);
-  const [query, setQuery]     = useState("");
-  const [tab, setTab]         = useState("lookup");
-  const [batch, setBatch]     = useState("");
+export default function BINChecker() {
+  const db       = BINS_DB;
+  const gateways = GW_DB;
+  const [query, setQuery]       = useState("");
+  const [tab, setTab]           = useState("lookup");
+  const [batch, setBatch]       = useState("");
   const [batchRes, setBatchRes] = useState([]);
   const [gwSearch, setGwSearch] = useState("");
   const [gwFilter, setGwFilter] = useState("all");
   const [luhnInput, setLuhnInput] = useState("");
-
-  // Load BIN database and gateways from public/data/
-  useEffect(() => {
-    fetch("/data/bins.json")
-      .then(r => r.json())
-      .then(setDb)
-      .catch(e => setLoadErr("No se pudo cargar bins.json: " + e.message));
-    fetch("/data/gateways.json")
-      .then(r => r.json())
-      .then(setGw)
-      .catch(() => {});
-  }, []);
 
   const lookup = useCallback((prefix) => {
     if (!prefix || prefix.length < 4) return [];
@@ -134,7 +122,7 @@ export default function BINChecker({ onBack }) {
   const luhnValid = luhnNum.length >= 8 ? luhn(luhnNum) : null;
 
   return (
-    <div style={{ background: "#060810", minHeight: "100vh", display: "flex", flexDirection: "column", fontFamily: "'IBM Plex Mono','JetBrains Mono',monospace", color: "#e5e5e7" }}>
+    <div style={{ background: "#060810", flex: 1, display: "flex", flexDirection: "column", fontFamily: "'IBM Plex Mono','JetBrains Mono',monospace", color: "#e5e5e7", overflow: "hidden" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Orbitron:wght@700;800;900&display=swap');
         *{box-sizing:border-box;margin:0;padding:0}
@@ -153,7 +141,7 @@ export default function BINChecker({ onBack }) {
               ← HUB
             </button>
           )}
-          <div style={{ width: 28, height: 28, borderRadius: 6, background: "#bf5af218", border: "1px solid #bf5af233", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14 }}>💳</div>
+          <div style={{ width: 28, height: 28, borderRadius: 6, background: "#bf5af218", border: "1px solid #bf5af233", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14 }}>▣</div>
           <h1 style={{ fontFamily: "'Orbitron'", fontSize: 16, fontWeight: 900, color: "#e5e5e7", letterSpacing: 3, margin: 0 }}>
             BIN<span style={{ color: "#bf5af2" }}>CHECK</span>
           </h1>
@@ -175,12 +163,6 @@ export default function BINChecker({ onBack }) {
           </div>
         )}
       </header>
-
-      {loadErr && (
-        <div style={{ background: "#ff2d5510", border: "1px solid #ff2d5530", margin: 12, padding: "8px 12px", borderRadius: 7, fontSize: 9, color: "#ff2d55" }}>
-          {loadErr} — Ejecuta <code>npm run dev</code> desde el directorio del proyecto para servir los archivos estáticos.
-        </div>
-      )}
 
       <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
 
@@ -290,14 +272,14 @@ export default function BINChecker({ onBack }) {
 
             {tab === "lookup" && (
               <>
-                {db.length === 0 && !loadErr && (
+                {db.length === 0 && (
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 10, padding: 60 }}>
                     <div style={{ fontSize: 9, color: "#4a5568", animation: "blink 1.2s infinite" }}>Cargando base de datos BIN...</div>
                   </div>
                 )}
                 {db.length > 0 && query.length < 4 && (
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, padding: 60, color: "#2a3345" }}>
-                    <div style={{ fontSize: 40 }}>💳</div>
+                    <div style={{ fontSize: 28, color: "#ffd60a40" }}>▣</div>
                     <div style={{ fontSize: 12, letterSpacing: 2, fontFamily: "'Orbitron'" }}>BIN CHECKER</div>
                     <div style={{ fontSize: 9, color: "#1a2235", textAlign: "center", maxWidth: 300, lineHeight: 1.8 }}>
                       Ingresa los primeros 4–8 dígitos de un número de tarjeta para identificar scheme, tipo, banco y país de emisión.<br/>
@@ -365,7 +347,7 @@ export default function BINChecker({ onBack }) {
                   ))}
                 </div>
               </div>
-              <div style={{ maxHeight: "calc(100vh - 200px)", overflowY: "auto" }}>
+              <div style={{ maxHeight: 380, overflowY: "auto" }}>
                 {filteredGw.map((gw, i) => {
                   const s = gw.security.toLowerCase();
                   const features = [

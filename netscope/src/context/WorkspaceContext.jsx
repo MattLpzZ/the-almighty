@@ -6,27 +6,22 @@ function loadBoard() {
   try { return JSON.parse(localStorage.getItem("h4ck_board") || "{}"); } catch { return {}; }
 }
 
-export function WorkspaceProvider({ children, onNavigate }) {
+export function WorkspaceProvider({ children }) {
   const saved = loadBoard();
 
-  const [activeTarget,    setActiveTargetState] = useState("");
-  const [targets,         setTargets]           = useState(saved.targets   || []);
-  const [ports,           setPorts]             = useState(saved.ports     || []);
-  const [cves,            setCves]              = useState(saved.cves      || []);
-  const [creds,           setCreds]             = useState(saved.creds     || []);
-  const [findings,        setFindings]          = useState(saved.findings  || []);
-  const [sessions,        setSessions]          = useState([]);
-  const [loot,            setLoot]              = useState([]);
-  const [events,          setEvents]            = useState([]);
-  const [recommendations, setRecommendations]   = useState([]);
-  const [activeToolsMap,  setActiveToolsMap]    = useState({});
-  const [pendingAction,   setPendingAction]      = useState(null);
-  const [boardOpen,       setBoardOpen]          = useState(false);
+  const [activeTarget,   setActiveTargetState] = useState("");
+  const [targets,        setTargets]           = useState(saved.targets  || []);
+  const [ports,          setPorts]             = useState(saved.ports    || []);
+  const [cves,           setCves]              = useState(saved.cves     || []);
+  const [findings,       setFindings]          = useState(saved.findings || []);
+  const [events,         setEvents]            = useState([]);
+  const [activeToolsMap, setActiveToolsMap]    = useState({});
+  const [pendingAction,  setPendingAction]     = useState(null);
+  const [boardOpen,      setBoardOpen]         = useState(false);
 
-  // Persist board to localStorage whenever it changes
   useEffect(() => {
-    localStorage.setItem("h4ck_board", JSON.stringify({ targets, ports, cves, creds, findings }));
-  }, [targets, ports, cves, creds, findings]);
+    localStorage.setItem("h4ck_board", JSON.stringify({ targets, ports, cves, findings }));
+  }, [targets, ports, cves, findings]);
 
   const addEvent = useCallback((tool, msg, type = "info") => {
     const ev = {
@@ -37,20 +32,20 @@ export function WorkspaceProvider({ children, onNavigate }) {
   }, []);
 
   const setActiveTarget = useCallback((t) => {
-    setActiveTargetState(t);
-    if (t) {
-      const val = typeof t === "string" ? t : t.value;
-      setTargets(prev => prev.some(x => x.value === val) ? prev : [...prev, { id: Date.now(), value: val, type: "ip", addedFrom: "workspace" }]);
+    const val = typeof t === "string" ? t : (t?.value || "");
+    setActiveTargetState(val);
+    if (val) {
+      setTargets(prev => prev.some(x => x.value === val) ? prev : [...prev, { id: Date.now(), value: val, type: "domain", addedFrom: "target-bar" }]);
     }
-    addEvent("WORKSPACE", `Target activo: ${typeof t === "string" ? t : t?.value}`, "target");
+    addEvent("WORKSPACE", `Target activo: ${val}`, "target");
   }, [addEvent]);
 
   const addTarget = useCallback((item) => {
     const t = typeof item === "string"
-      ? { id: Date.now(), value: item, type: "ip", addedFrom: "unknown" }
+      ? { id: Date.now(), value: item, type: "domain", addedFrom: "tool" }
       : { id: Date.now(), ...item };
     setTargets(prev => prev.some(x => x.value === t.value) ? prev : [...prev, t]);
-    addEvent("BOARD", `IP/dominio: ${t.value}`, "target");
+    addEvent("BOARD", `Target: ${t.value}`, "target");
   }, [addEvent]);
 
   const addPort = useCallback((item) => {
@@ -65,40 +60,22 @@ export function WorkspaceProvider({ children, onNavigate }) {
     addEvent("BOARD", `CVE: ${c.cveId} (${c.cvss || "?"}) en ${c.targetId}`, "warn");
   }, [addEvent]);
 
-  const addCred = useCallback((item) => {
-    const c = { id: Date.now(), ...item };
-    setCreds(prev => [...prev, c]);
-    addEvent("BOARD", `Credencial: ${c.user}:${c.pass} @ ${c.service}`, "loot");
-  }, [addEvent]);
-
   const addFinding = useCallback((item) => {
     const f = { id: Date.now(), ...item };
     setFindings(prev => [...prev, f]);
-    addEvent("BOARD", `Hallazgo [${f.type}]: ${(f.url || f.detail || "").slice(0, 50)}`, "warn");
+    addEvent("BOARD", `Hallazgo [${f.severity || f.type}]: ${(f.detail || f.url || "").slice(0, 60)}`, "warn");
   }, [addEvent]);
 
   const removeItem = useCallback((type, id) => {
     if (type === "target")  setTargets(prev  => prev.filter(x => x.id !== id));
     if (type === "port")    setPorts(prev    => prev.filter(x => x.id !== id));
     if (type === "cve")     setCves(prev     => prev.filter(x => x.id !== id));
-    if (type === "cred")    setCreds(prev    => prev.filter(x => x.id !== id));
     if (type === "finding") setFindings(prev => prev.filter(x => x.id !== id));
-    if (type === "session") setSessions(prev => prev.filter(x => x.id !== id));
   }, []);
 
   const clearBoard = useCallback(() => {
-    setTargets([]); setPorts([]); setCves([]); setCreds([]); setFindings([]);
+    setTargets([]); setPorts([]); setCves([]); setFindings([]);
   }, []);
-
-  const addSession = useCallback((s) => {
-    setSessions(prev => [...prev, { ...s, id: Date.now() }]);
-    addEvent("SHELL", `Nueva sesión: ${s.host || s.type || "unknown"}`, "session");
-  }, [addEvent]);
-
-  const addLoot = useCallback((item) => {
-    setLoot(prev => [...prev, { ...item, id: Date.now() }]);
-    addEvent("LOOT", `Capturado: ${item.type} — ${(item.value || "").slice(0, 40)}`, "loot");
-  }, [addEvent]);
 
   const setToolActive = useCallback((toolId, active) => {
     setActiveToolsMap(prev => ({ ...prev, [toolId]: active }));
@@ -110,17 +87,17 @@ export function WorkspaceProvider({ children, onNavigate }) {
       if (val) setActiveTargetState(val);
     }
     setPendingAction({ toolId, data });
-    onNavigate(toolId);
-  }, [onNavigate]);
+    window.dispatchEvent(new CustomEvent("h4ck:navigate", { detail: { page: toolId } }));
+  }, []);
 
   return (
     <WorkspaceContext.Provider value={{
-      activeTarget, targets, ports, cves, creds, findings, sessions, loot,
-      events, recommendations, activeTools: activeToolsMap,
+      activeTarget, targets, ports, cves, findings,
+      events, activeTools: activeToolsMap,
       pendingAction, boardOpen,
-      setActiveTarget, addTarget, addPort, addCve, addCred, addFinding,
-      removeItem, clearBoard, addEvent, addSession, addLoot,
-      setRecommendations, setToolActive, launchTool,
+      setActiveTarget, addTarget, addPort, addCve, addFinding,
+      removeItem, clearBoard, addEvent,
+      setToolActive, launchTool,
       setPendingAction, setBoardOpen,
     }}>
       {children}

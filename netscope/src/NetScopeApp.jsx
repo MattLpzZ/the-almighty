@@ -632,7 +632,7 @@ export default function NetScopeApp({ onBack }) {
   ];
 
   return (
-    <div style={{ background: "#060810", minHeight: "100vh", color: "#c8ccd4", fontFamily: "'IBM Plex Mono','JetBrains Mono','Fira Code',monospace" }}>
+    <div style={{ background: "#060810", flex: 1, display: "flex", flexDirection: "column", color: "#c8ccd4", fontFamily: "'IBM Plex Mono','JetBrains Mono','Fira Code',monospace" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap');
         @keyframes blink{50%{opacity:0}}
@@ -693,7 +693,7 @@ export default function NetScopeApp({ onBack }) {
 
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span style={{ fontSize: 10, color: "#4a5568", fontVariantNumeric: "tabular-nums" }}>{clock.toLocaleTimeString()}</span>
-          <button onClick={() => setAutoScan(!autoScan)}
+          <button onClick={() => setAutoScan(v => !v)}
             style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 10px", background: autoScan ? "#32d74b12" : "transparent", border: `1px solid ${autoScan ? "#32d74b44" : "#1a2540"}`, borderRadius: 6, color: autoScan ? "#32d74b" : "#4a5568", fontSize: 9, fontFamily: "inherit", cursor: "pointer", fontWeight: 600 }}>
             <span style={{ width: 6, height: 6, borderRadius: "50%", background: autoScan ? "#32d74b" : "#4a5568", animation: autoScan ? "blink 1.2s infinite" : "none" }} />
             {autoScan ? "LIVE" : "OFFLINE"}
@@ -706,10 +706,15 @@ export default function NetScopeApp({ onBack }) {
             style={{ padding: "4px 10px", background: "transparent", border: "1px solid #1a2540", borderRadius: 6, color: "#8e8e93", fontSize: 9, fontFamily: "inherit", cursor: "pointer" }}>
             ↓ Export
           </button>
+          <button onClick={() => { setDevices([]); setScanHistory([]); setSelected(null); localStorage.removeItem("ns_devices"); localStorage.removeItem("ns_history"); }}
+            disabled={!devices.length && !scanHistory.length}
+            style={{ padding: "4px 10px", background: "transparent", border: "1px solid #ff2d5530", borderRadius: 6, color: "#ff2d5560", fontSize: 9, fontFamily: "inherit", cursor: "pointer" }}>
+            LIMPIAR
+          </button>
         </div>
       </header>
 
-      <div style={{ display: "flex", height: "calc(100vh - 42px)" }}>
+      <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
         {/* LEFT SIDEBAR */}
         <aside style={{ width: 280, background: "#080c14", borderRight: "1px solid #12182a", display: "flex", flexDirection: "column", flexShrink: 0 }}>
             <div style={{ padding: "8px 10px", borderBottom: "1px solid #0e1424", display: "flex", gap: 4 }}>
@@ -740,12 +745,9 @@ export default function NetScopeApp({ onBack }) {
             </div>
 
             <div style={{ display: "flex", borderBottom: "1px solid #0e1424" }}>
-              {[{ id: "hosts", l: "Hosts" }, { id: "attacks", l: "Ataques" }, { id: "stats", l: "Stats" }, { id: "tools", l: "Tools" }].map(t => (
+              {[{ id: "hosts", l: "Hosts" }, { id: "attacks", l: "Ataques" }, { id: "stats", l: "Stats" }].map(t => (
                 <button key={t.id}
-                  onClick={() => {
-                    setSidePanel(t.id);
-                    if (t.id === "tools") { fetchSessions(); fetchEngagements(); loadScope(); fetchCreds(); }
-                  }}
+                  onClick={() => setSidePanel(t.id)}
                   style={{ flex: 1, padding: "6px 0", background: "transparent", border: "none", borderBottom: sidePanel === t.id ? "2px solid #f59e0b" : "2px solid transparent", color: sidePanel === t.id ? "#f59e0b" : "#4a5568", fontSize: 9, fontFamily: "inherit", cursor: "pointer", fontWeight: 600 }}>
                   {t.l}
                 </button>
@@ -777,7 +779,7 @@ export default function NetScopeApp({ onBack }) {
                 <>
                   {filtered.length === 0 && <div style={{ padding: 20, textAlign: "center", color: "#2a3345", fontSize: 10 }}>Inicie un escaneo</div>}
                   {filtered.map(d => (
-                    <div key={d.ip} onClick={() => { setSelected(d.ip === selected ? null : d.ip); if (d.ip !== selected) setActiveTarget(d.ip); }}
+                    <div key={d.ip} onClick={() => setSelected(d.ip === selected ? null : d.ip)}
                       style={{ padding: "7px 10px", borderBottom: "1px solid #0a0e18", cursor: "pointer", background: d.ip === selected ? "#0e1424" : "transparent", transition: "background .08s" }}
                       onMouseEnter={e => { if (d.ip !== selected) e.currentTarget.style.background = "#0b0f1a"; }}
                       onMouseLeave={e => { if (d.ip !== selected) e.currentTarget.style.background = "transparent"; }}>
@@ -1085,6 +1087,109 @@ export default function NetScopeApp({ onBack }) {
                   </div>
                 )}
 
+                {/* HOST INTEL CARD */}
+                {selDev && (
+                  <div style={{ background: "#080c14", border: `1px solid ${sc(selDev.score)}28`, borderLeft: `3px solid ${sc(selDev.score)}`, borderRadius: 8, animation: "fadeIn .2s ease" }}>
+                    {/* Header row */}
+                    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", borderBottom: "1px solid #0a0e18" }}>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 6, color: "#3a4555", letterSpacing: 2, marginBottom: 2 }}>HOST INTELLIGENCE</div>
+                        <div style={{ fontSize: 15, fontWeight: 800, color: "#32d74b", fontFamily: "'Orbitron'", lineHeight: 1 }}>{selDev.ip}</div>
+                        <div style={{ fontSize: 7.5, color: "#4a5568", marginTop: 3 }}>
+                          {selDev.dev?.icon} {selDev.dev?.type} · {selDev.cc} {selDev.country} · {selDev.org}
+                          {selDev.honeypot && <span style={{ marginLeft: 6, color: "#ffd60a", background: "#ffd60a12", padding: "0 5px", borderRadius: 3 }}>Honeypot</span>}
+                          {selDev.isReal && <span style={{ marginLeft: 6, color: "#0a84ff", fontSize: 6, background: "#0a84ff10", padding: "0 5px", borderRadius: 3 }}>OSINT LIVE</span>}
+                        </div>
+                      </div>
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1, flexShrink: 0 }}>
+                        <div style={{ width: 46, height: 46, borderRadius: "50%", border: `2px solid ${sc(selDev.score)}`, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: `0 0 12px ${sc(selDev.score)}22` }}>
+                          <span style={{ fontSize: 15, fontWeight: 900, color: sc(selDev.score), fontFamily: "'Orbitron'" }}>{selDev.score}</span>
+                        </div>
+                        <span style={{ fontSize: 5, color: "#2a3345", letterSpacing: 1 }}>SCORE</span>
+                      </div>
+                      <button onClick={() => setSelected(null)} style={{ background: "transparent", border: "none", color: "#3a4555", fontSize: 14, cursor: "pointer", lineHeight: 1, alignSelf: "flex-start", paddingTop: 2 }}>✕</button>
+                    </div>
+
+                    {/* Info grid */}
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4, padding: "8px 14px", borderBottom: "1px solid #0a0e18" }}>
+                      {[
+                        { l: "OS/FW", v: selDev.dev?.os || "—" },
+                        { l: "CIUDAD", v: selDev.city || "—" },
+                        { l: "ASN", v: selDev.asn?.replace(/^AS\d+\s*/, "") || "—" },
+                        { l: "UPTIME", v: selDev.uptime || "—" },
+                      ].map(f => (
+                        <div key={f.l} style={{ background: "#060810", borderRadius: 4, padding: "4px 7px" }}>
+                          <div style={{ fontSize: 5.5, color: "#3a4555", letterSpacing: 1 }}>{f.l}</div>
+                          <div style={{ fontSize: 8, color: "#c8ccd4", marginTop: 1, wordBreak: "break-word" }}>{f.v}</div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Ports + CVEs side by side */}
+                    <div style={{ display: "flex", gap: 0, borderBottom: "1px solid #0a0e18" }}>
+                      <div style={{ flex: 1, padding: "8px 14px", borderRight: "1px solid #0a0e18" }}>
+                        <div style={{ fontSize: 6, color: "#2a3345", letterSpacing: 1.5, marginBottom: 5, fontWeight: 600 }}>PUERTOS ({selDev.open.length})</div>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
+                          {selDev.open.slice(0, 14).map(p => (
+                            <span key={p.port} style={{ fontSize: 7, padding: "2px 6px", borderRadius: 3, background: `${rc(p.r)}10`, color: rc(p.r), border: `1px solid ${rc(p.r)}25`, fontFamily: "monospace" }}>
+                              {p.port}
+                            </span>
+                          ))}
+                          {selDev.open.length > 14 && <span style={{ fontSize: 6, color: "#3a4555" }}>+{selDev.open.length - 14}</span>}
+                        </div>
+                      </div>
+                      <div style={{ flex: 1, padding: "8px 14px" }}>
+                        <div style={{ fontSize: 6, color: "#2a3345", letterSpacing: 1.5, marginBottom: 5, fontWeight: 600 }}>CVEs ({selDev.vulns.length})</div>
+                        {selDev.vulns.length === 0
+                          ? <div style={{ fontSize: 7, color: "#1a2540" }}>Sin CVEs detectados</div>
+                          : <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                              {selDev.vulns.slice(0, 5).map(v => (
+                                <div key={v.id} style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                                  <span style={{ fontSize: 6, padding: "1px 5px", borderRadius: 3, background: `${rc(v.sev)}12`, color: rc(v.sev), fontWeight: 700, flexShrink: 0 }}>{v.s}</span>
+                                  <span style={{ fontSize: 7, color: "#8e8e93", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.name}</span>
+                                </div>
+                              ))}
+                              {selDev.vulns.length > 5 && <span style={{ fontSize: 6, color: "#3a4555" }}>+{selDev.vulns.length - 5} más</span>}
+                            </div>
+                        }
+                      </div>
+                    </div>
+
+                    {/* Hostnames + Tags */}
+                    {((selDev.hostnames?.length > 0) || (selDev.tags?.length > 0)) && (
+                      <div style={{ padding: "6px 14px", borderBottom: "1px solid #0a0e18", display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        {selDev.hostnames?.slice(0, 3).map(h => (
+                          <span key={h} style={{ fontSize: 7, color: "#64d2ff", background: "#64d2ff08", border: "1px solid #64d2ff20", borderRadius: 3, padding: "1px 6px" }}>{h}</span>
+                        ))}
+                        {selDev.tags?.slice(0, 4).map(t => (
+                          <span key={t} style={{ fontSize: 7, color: "#ffd60a", background: "#ffd60a08", border: "1px solid #ffd60a20", borderRadius: 3, padding: "1px 6px" }}>{t}</span>
+                        ))}
+                        {selDev.isReal && selDev.threatPulses > 0 && (
+                          <span style={{ fontSize: 7, color: "#ff2d55", background: "#ff2d5508", border: "1px solid #ff2d5520", borderRadius: 3, padding: "1px 6px" }}>OTX {selDev.threatPulses} pulsos</span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Action buttons */}
+                    <div style={{ display: "flex", gap: 6, padding: "8px 14px" }}>
+                      <button onClick={() => launchTool("profiler", { value: selDev.ip })}
+                        style={{ flex: 1, padding: "5px 0", fontSize: 7.5, fontWeight: 700, letterSpacing: 1, fontFamily: "inherit", background: "#0a84ff12", border: "1px solid #0a84ff35", borderRadius: 5, color: "#0a84ff", cursor: "pointer" }}>
+                        ⊙ PROFILER
+                      </button>
+                      <button onClick={() => launchTool("leads", {})}
+                        style={{ flex: 1, padding: "5px 0", fontSize: 7.5, fontWeight: 700, letterSpacing: 1, fontFamily: "inherit", background: "#bf5af212", border: "1px solid #bf5af235", borderRadius: 5, color: "#bf5af2", cursor: "pointer" }}>
+                        ◈ LEADS
+                      </button>
+                      {selDev.open.some(p => [80, 443, 8080, 8443].includes(p.port)) && (
+                        <button onClick={() => launchTool("payment", { value: `http://${selDev.ip}` })}
+                          style={{ flex: 1, padding: "5px 0", fontSize: 7.5, fontWeight: 700, letterSpacing: 1, fontFamily: "inherit", background: "#ff9f0a12", border: "1px solid #ff9f0a35", borderRadius: 5, color: "#ff9f0a", cursor: "pointer" }}>
+                          ◉ PAYMENT
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {/* HISTORIAL DE DESCUBRIMIENTO */}
                 {scanHistory.length > 0 && (
                   <div style={{ background: "#080c14", border: "1px solid #12182a", borderRadius: 8, overflow: "hidden" }}>
@@ -1196,8 +1301,8 @@ export default function NetScopeApp({ onBack }) {
           </div>
         </main>
 
-        {/* DETAIL PANEL */}
-        {selDev && (
+        {/* DETAIL PANEL REMOVED — info shown in leads card below map */}
+        {false && selDev && (
           <aside style={{ width: 310, background: "#080c14", borderLeft: "1px solid #12182a", overflowY: "auto", flexShrink: 0, animation: "fadeIn .15s ease" }}>
             <div style={{ padding: "12px 14px", borderBottom: "1px solid #12182a", position: "relative" }}>
               <button onClick={() => setSelected(null)} style={{ position: "absolute", right: 10, top: 10, background: "transparent", border: "none", color: "#4a5568", fontSize: 14, cursor: "pointer", lineHeight: 1 }}>✕</button>
@@ -1206,10 +1311,6 @@ export default function NetScopeApp({ onBack }) {
                   <div style={{ fontSize: 7, color: "#3a4555", letterSpacing: 2 }}>HOST INTELLIGENCE</div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
                     <div style={{ fontSize: 15, fontWeight: 800, color: "#32d74b", fontFamily: "'Orbitron'" }}>{selDev.ip}</div>
-                    {activeTarget === selDev.ip
-                      ? <span style={{ fontSize: 7, color: "#32d74b", background: "#32d74b15", border: "1px solid #32d74b40", borderRadius: 3, padding: "1px 6px", letterSpacing: 1 }}>⊙ ACTIVO</span>
-                      : <button onClick={() => setActiveTarget(selDev.ip)} style={{ fontSize: 7, color: "#32d74b", background: "#32d74b10", border: "1px solid #32d74b30", borderRadius: 3, padding: "1px 6px", cursor: "pointer", letterSpacing: 1 }}>⊙ SET TARGET</button>
-                    }
                   </div>
                   {selDev.honeypot && <span style={{ fontSize: 8, color: "#ffd60a", background: "#ffd60a12", padding: "1px 6px", borderRadius: 3, marginTop: 3, display: "inline-block" }}>🍯 Posible Honeypot</span>}
                 </div>
