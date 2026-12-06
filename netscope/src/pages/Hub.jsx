@@ -26,18 +26,6 @@ const TOOLS = [
     status: "active",
   },
   {
-    id: "obbuilder",
-    name: "Config Builder",
-    sub: "OpenBullet / SilverBullet",
-    icon: "⚙",
-    color: "#bf5af2",
-    grad: "linear-gradient(135deg,#bf5af218,#ff6b350a)",
-    border: "#bf5af2",
-    tags: ["HTTP Requests", "Keycheck", "Data Capture", "Export .svb"],
-    desc: "Editor visual para configs de OpenBullet/SilverBullet. Define requests, keychecks y capturas. Exporta .svb listo para usar.",
-    status: "active",
-  },
-  {
     id: "breachscope",
     name: "BreachScope",
     sub: "Leak Intelligence",

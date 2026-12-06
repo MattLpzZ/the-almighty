@@ -1,5 +1,36 @@
-
-netscope/node_modules/
-netscope/dist/
+# Dependencies
 node_modules/
+netscope/node_modules/
+
+# Build output
+netscope/dist/
 dist/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Vault — personal notes, pentest data, chat history (NEVER commit)
+vault/
+
+# ChromaDB vector store
+chroma_db/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+logs/
