@@ -53,9 +53,9 @@ export default function Disclaimer({ onAccept }) {
             fontSize: 20,
           }}>⚠</div>
           <div>
-            <div style={{ fontFamily: "'Orbitron'", fontSize: 14, fontWeight: 900,
-                          color: "#e5e5e7", letterSpacing: 3 }}>
-              NET<span style={{ color: "#32d74b" }}>SCOPE</span>
+            <div style={{ fontFamily: "'Inter',sans-serif", fontSize: 14, fontWeight: 700,
+                          color: "#fff", letterSpacing: 2 }}>
+              The Almighty
             </div>
             <div style={{ fontSize: 7.5, color: "#ff2d55", letterSpacing: 2, marginTop: 2 }}>
               AUTHORIZED USE ONLY — LEGAL NOTICE
