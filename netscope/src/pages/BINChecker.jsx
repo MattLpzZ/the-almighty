@@ -1,14 +1,13 @@
 import { useState, useMemo, useCallback } from "react";
 import { BINS as BINS_DB, GATEWAYS as GW_DB } from "../data/bins-data.js";
 
-const SCHEME_COLOR = { visa: "#1a1f71", mastercard: "#eb001b", amex: "#007bc1", discover: "#ff6600", unionpay: "#de0000", maestro: "#6f2c91", jcb: "#003087", unknown: "#4a5568" };
-const TYPE_COLOR   = { credit: "#32d74b", debit: "#0a84ff", prepaid: "#ffd60a", unknown: "#8e8e93" };
-const schemeIcon   = s => ({ visa: "Visa", mastercard: "MC", amex: "Amex", discover: "Disc", unionpay: "UP", maestro: "Mae", jcb: "JCB" }[s] || s?.toUpperCase() || "?");
+const SCHEME_COLOR = { visa:"#1a1f71", mastercard:"#eb001b", amex:"#007bc1", discover:"#ff6600", unionpay:"#de0000", maestro:"#6f2c91", jcb:"#003087", unknown:"#444" };
+const TYPE_COLOR   = { credit:"#22c55e", debit:"#3b82f6", prepaid:"#f59e0b", unknown:"#888" };
+const schemeIcon   = s => ({ visa:"Visa", mastercard:"MC", amex:"Amex", discover:"Disc", unionpay:"UP", maestro:"Mae", jcb:"JCB" }[s] || s?.toUpperCase() || "?");
 
 function flag(cc) {
   if (!cc || cc.length !== 2) return "";
-  const offset = 127397;
-  return String.fromCodePoint(...[...cc.toUpperCase()].map(c => c.charCodeAt(0) + offset));
+  return String.fromCodePoint(...[...cc.toUpperCase()].map(c => c.charCodeAt(0) + 127397));
 }
 
 function luhn(num) {
@@ -22,52 +21,63 @@ function luhn(num) {
   return sum % 10 === 0;
 }
 
-function BINCard({ bin, full }) {
+function BINCard({ bin }) {
   const sColor = SCHEME_COLOR[bin.scheme] || SCHEME_COLOR.unknown;
   const tColor = TYPE_COLOR[bin.prepaid ? "prepaid" : bin.type] || TYPE_COLOR.unknown;
   const typeLabel = bin.prepaid ? "PREPAID" : (bin.type || "unknown").toUpperCase();
+
   return (
-    <div style={{ background: "#0a0e18", border: "1px solid #12182a", borderRadius: 10, padding: "12px 14px", animation: "fadeIn .12s ease" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
-          <div style={{ width: 42, height: 28, borderRadius: 5, background: `${sColor}22`, border: `1px solid ${sColor}44`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <span style={{ fontSize: 9, fontWeight: 900, color: sColor, letterSpacing: 0.5 }}>{schemeIcon(bin.scheme)}</span>
+    <div style={{
+      background:"#0a0a0a", border:"1px solid #1a1a1a",
+      borderRadius:8, padding:"12px 14px",
+      animation:"fadeIn .12s ease",
+    }}>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:10 }}>
+        <div style={{ display:"flex", alignItems:"center", gap:10, flex:1, minWidth:0 }}>
+          <div style={{
+            width:44, height:28, borderRadius:5,
+            background:`${sColor}18`, border:`1px solid ${sColor}30`,
+            display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0,
+          }}>
+            <span style={{ fontSize:9, fontWeight:900, color:sColor, letterSpacing:.5 }}>{schemeIcon(bin.scheme)}</span>
           </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 12, fontWeight: 800, color: "#e5e5e7", fontFamily: "'Orbitron'" }}>{bin.bin}</span>
-              <span style={{ fontSize: 6, padding: "1px 5px", borderRadius: 3, background: `${tColor}18`, color: tColor, fontWeight: 700, letterSpacing: 1 }}>{typeLabel}</span>
-              {bin.prepaid && <span style={{ fontSize: 6, padding: "1px 5px", borderRadius: 3, background: "#ffd60a15", color: "#ffd60a", fontWeight: 700 }}>PREPAID</span>}
+          <div style={{ flex:1, minWidth:0 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:6, flexWrap:"wrap", marginBottom:3 }}>
+              <span style={{ fontFamily:"var(--font-mono)", fontSize:14, fontWeight:700, color:"#fff" }}>{bin.bin}</span>
+              <span style={{
+                fontFamily:"var(--font-mono)", fontSize:7.5, padding:"1px 5px", borderRadius:3,
+                background:`${tColor}14`, color:tColor, fontWeight:700, letterSpacing:.5,
+              }}>{typeLabel}</span>
             </div>
-            <div style={{ fontSize: 9, color: "#8e8e93", marginTop: 2 }}>
-              {flag(bin.country)} {bin.bank || "Banco desconocido"}{bin.city ? ` · ${bin.city}` : ""}
+            <div style={{ fontSize:10, color:"#444" }}>
+              {flag(bin.country)} {bin.bank || "Unknown Bank"}{bin.city ? ` · ${bin.city}` : ""}
             </div>
           </div>
         </div>
-        <div style={{ textAlign: "right", flexShrink: 0 }}>
-          <div style={{ fontSize: 10, color: "#4a5568" }}>{bin.country}</div>
-          <div style={{ fontSize: 8, color: "#3a4555" }}>{bin.len || 16} dígitos</div>
+        <div style={{ textAlign:"right", flexShrink:0 }}>
+          <div style={{ fontFamily:"var(--font-mono)", fontSize:10, color:"#444" }}>{bin.country}</div>
+          <div style={{ fontFamily:"var(--font-mono)", fontSize:9, color:"#333" }}>{bin.len || 16}d</div>
         </div>
       </div>
-      {full && bin.phone && (
-        <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #0e1424", fontSize: 8, color: "#4a5568" }}>
-          Tel banco: {bin.phone}
+      {bin.phone && (
+        <div style={{ marginTop:8, paddingTop:8, borderTop:"1px solid #111", fontFamily:"var(--font-mono)", fontSize:9, color:"#333" }}>
+          Bank tel: {bin.phone}
         </div>
       )}
     </div>
   );
 }
 
-// ─── Main Component ───────────────────────────────────────────────────────────
 export default function BINChecker() {
   const db       = BINS_DB;
   const gateways = GW_DB;
-  const [query, setQuery]       = useState("");
-  const [tab, setTab]           = useState("lookup");
-  const [batch, setBatch]       = useState("");
-  const [batchRes, setBatchRes] = useState([]);
-  const [gwSearch, setGwSearch] = useState("");
-  const [gwFilter, setGwFilter] = useState("all");
+
+  const [tab,       setTab]       = useState("lookup");
+  const [query,     setQuery]     = useState("");
+  const [batch,     setBatch]     = useState("");
+  const [batchRes,  setBatchRes]  = useState([]);
+  const [gwSearch,  setGwSearch]  = useState("");
+  const [gwFilter,  setGwFilter]  = useState("all");
   const [luhnInput, setLuhnInput] = useState("");
 
   const lookup = useCallback((prefix) => {
@@ -82,8 +92,8 @@ export default function BINChecker() {
     const nums = batch.split(/[\n,;|\s]+/).map(s => s.replace(/\D/g, "")).filter(s => s.length >= 4);
     const out = nums.map(num => {
       const prefix = num.slice(0, 8);
-      const found = db.filter(b => prefix.startsWith(b.bin) || b.bin.startsWith(prefix))[0] || null;
-      return { num, prefix: num.slice(0, 6), found, luhnOk: num.length >= 13 && luhn(num) };
+      const found  = db.filter(b => prefix.startsWith(b.bin) || b.bin.startsWith(prefix))[0] || null;
+      return { num, found, luhnOk: num.length >= 13 && luhn(num) };
     });
     setBatchRes(out);
   }, [batch, db]);
@@ -91,7 +101,7 @@ export default function BINChecker() {
   const filteredGw = useMemo(() => {
     let list = gateways;
     if (gwFilter !== "all") {
-      const map = { pci: "pci", token: "token", "2fa": "dos factores", bio: "biom", fraud: "fraude" };
+      const map = { pci:"pci", token:"token", "2fa":"dos factores", bio:"biom", fraud:"fraude" };
       list = list.filter(g => g.security.toLowerCase().includes(map[gwFilter] || gwFilter));
     }
     if (gwSearch.trim()) {
@@ -102,276 +112,306 @@ export default function BINChecker() {
   }, [gateways, gwFilter, gwSearch]);
 
   const stats = useMemo(() => {
-    const schemes = {};
-    const countries = {};
+    const schemes = {}, countries = {};
     db.forEach(b => {
-      schemes[b.scheme] = (schemes[b.scheme] || 0) + 1;
+      schemes[b.scheme]   = (schemes[b.scheme] || 0) + 1;
       countries[b.country] = (countries[b.country] || 0) + 1;
     });
     return {
       total: db.length,
       schemes: Object.entries(schemes).sort((a,b) => b[1]-a[1]).slice(0, 5),
       countries: Object.entries(countries).sort((a,b) => b[1]-a[1]).slice(0, 5),
-      credit: db.filter(b => b.type === "credit").length,
-      debit:  db.filter(b => b.type === "debit").length,
+      credit:  db.filter(b => b.type === "credit").length,
+      debit:   db.filter(b => b.type === "debit").length,
       prepaid: db.filter(b => b.prepaid).length,
     };
   }, [db]);
 
-  const luhnNum = luhnInput.replace(/\D/g, "");
+  const luhnNum   = luhnInput.replace(/\D/g, "");
   const luhnValid = luhnNum.length >= 8 ? luhn(luhnNum) : null;
 
+  const TAB_STYLE = (active) => ({
+    flex:1, height:36, background:"transparent", border:"none",
+    borderBottom: active ? "2px solid #fff" : "2px solid transparent",
+    color: active ? "#fff" : "#444",
+    fontFamily:"var(--font-mono)", fontSize:9, fontWeight:600, letterSpacing:.5,
+    cursor:"pointer", transition:"all .1s", marginBottom:-1,
+  });
+
+  const INPUT = {
+    width:"100%", height:30, padding:"0 10px",
+    background:"#0a0a0a", border:"1px solid #282828",
+    borderRadius:5, color:"#fff",
+    fontFamily:"var(--font-mono)", fontSize:10, outline:"none",
+  };
+
   return (
-    <div style={{ background: "#060810", flex: 1, display: "flex", flexDirection: "column", fontFamily: "'IBM Plex Mono','JetBrains Mono',monospace", color: "#e5e5e7", overflow: "hidden" }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Orbitron:wght@700;800;900&display=swap');
-        *{box-sizing:border-box;margin:0;padding:0}
-        ::-webkit-scrollbar{width:3px;height:3px}::-webkit-scrollbar-track{background:#060810}::-webkit-scrollbar-thumb{background:#1a2235;border-radius:2px}
-        button{font-family:inherit;cursor:pointer;transition:all .12s}
-        input:focus,textarea:focus{outline:none;border-color:#bf5af244!important}
-        @keyframes fadeIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
-        @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
-      `}</style>
+    <div style={{ display:"flex", flexDirection:"column", flex:1, overflow:"hidden", background:"#000" }}>
+      <style>{`@keyframes fadeIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}`}</style>
 
-      {/* Header */}
-      <header style={{ background: "#080c14", borderBottom: "1px solid #12182a", padding: "8px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          {onBack && (
-            <button onClick={onBack} style={{ background: "transparent", border: "1px solid #1a2540", borderRadius: 6, padding: "4px 10px", color: "#4a5568", fontSize: 9, fontWeight: 600, letterSpacing: 1 }}>
-              ← HUB
-            </button>
-          )}
-          <div style={{ width: 28, height: 28, borderRadius: 6, background: "#bf5af218", border: "1px solid #bf5af233", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14 }}>▣</div>
-          <h1 style={{ fontFamily: "'Orbitron'", fontSize: 16, fontWeight: 900, color: "#e5e5e7", letterSpacing: 3, margin: 0 }}>
-            BIN<span style={{ color: "#bf5af2" }}>CHECK</span>
-          </h1>
-          <span style={{ fontSize: 7, color: "#bf5af2", background: "#bf5af215", padding: "2px 6px", borderRadius: 3, letterSpacing: 1, fontWeight: 600 }}>v1.0</span>
-        </div>
-        {db.length > 0 && (
-          <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-            {[
-              { l: "BINs", v: db.length.toLocaleString(), c: "#bf5af2" },
-              { l: "CREDIT", v: stats.credit.toLocaleString(), c: "#32d74b" },
-              { l: "DEBIT",  v: stats.debit.toLocaleString(),  c: "#0a84ff" },
-              { l: "PREPAID", v: stats.prepaid.toLocaleString(), c: "#ffd60a" },
-            ].map(s => (
-              <div key={s.l}>
-                <span style={{ fontSize: 13, fontWeight: 900, color: s.c, fontFamily: "'Orbitron'" }}>{s.v}</span>
-                <span style={{ fontSize: 7, color: "#3a4555", marginLeft: 5, letterSpacing: 1 }}>{s.l}</span>
-              </div>
-            ))}
+      {/* Stats strip */}
+      <div style={{
+        display:"flex", alignItems:"center", gap:20,
+        padding:"10px 20px", borderBottom:"1px solid #1a1a1a",
+        flexShrink:0,
+      }}>
+        {[
+          { l:"BINs DB", v:db.length.toLocaleString(), c:"#fff" },
+          { l:"CREDIT",  v:stats.credit.toLocaleString(), c:"#22c55e" },
+          { l:"DEBIT",   v:stats.debit.toLocaleString(),  c:"#3b82f6" },
+          { l:"PREPAID", v:stats.prepaid.toLocaleString(), c:"#f59e0b" },
+        ].map(s => (
+          <div key={s.l} style={{ display:"flex", alignItems:"baseline", gap:5 }}>
+            <span style={{ fontFamily:"var(--font-mono)", fontSize:14, fontWeight:700, color:s.c }}>{s.v}</span>
+            <span style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444", letterSpacing:1 }}>{s.l}</span>
           </div>
-        )}
-      </header>
+        ))}
+      </div>
 
-      <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
+      <div style={{ flex:1, display:"flex", overflow:"hidden" }}>
 
-        {/* Sidebar */}
-        <aside style={{ width: 260, background: "#080c14", borderRight: "1px solid #12182a", display: "flex", flexDirection: "column", flexShrink: 0, overflowY: "auto" }}>
-          <div style={{ display: "flex", borderBottom: "1px solid #0e1424" }}>
-            {[{ id: "lookup", l: "Lookup" }, { id: "batch", l: "Batch" }, { id: "luhn", l: "Luhn" }].map(t => (
-              <button key={t.id} onClick={() => setTab(t.id)}
-                style={{ flex: 1, padding: "8px 0", background: "transparent", border: "none", borderBottom: tab === t.id ? "2px solid #bf5af2" : "2px solid transparent", color: tab === t.id ? "#e5e5e7" : "#4a5568", fontSize: 9, fontWeight: 600 }}>
-                {t.l}
-              </button>
+        {/* ── SIDEBAR ── */}
+        <div style={{ width:260, flexShrink:0, borderRight:"1px solid #1a1a1a", display:"flex", flexDirection:"column", overflowY:"auto" }}>
+
+          {/* Tabs */}
+          <div style={{ display:"flex", borderBottom:"1px solid #1a1a1a" }}>
+            {[{ id:"lookup", l:"Lookup" }, { id:"batch", l:"Batch" }, { id:"luhn", l:"Luhn" }].map(t => (
+              <button key={t.id} onClick={() => setTab(t.id)} style={TAB_STYLE(tab === t.id)}>{t.l}</button>
             ))}
           </div>
 
-          {tab === "lookup" && (
-            <div style={{ padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ fontSize: 7, color: "#3a4555", letterSpacing: 1 }}>INGRESA BIN (6–8 DÍGITOS)</div>
-              <input value={query} onChange={e => setQuery(e.target.value.replace(/\D/g, "").slice(0, 8))}
-                placeholder="424242  →  Visa test"
-                maxLength={8}
-                style={{ width: "100%", background: "#060810", border: "1px solid #1a2540", borderRadius: 6, padding: "9px 10px", color: "#bf5af2", fontSize: 16, fontFamily: "'Orbitron'", letterSpacing: 3, textAlign: "center" }} />
-              {query.length > 0 && query.length < 4 && (
-                <div style={{ fontSize: 8, color: "#4a5568" }}>Ingresa al menos 4 dígitos</div>
-              )}
-              {results.length > 0 && (
-                <div style={{ fontSize: 7, color: "#bf5af2", background: "#bf5af210", border: "1px solid #bf5af220", borderRadius: 4, padding: "3px 7px" }}>
-                  {results.length} coincidencia{results.length !== 1 ? "s" : ""}
-                </div>
-              )}
-              {/* Scheme stats */}
-              {db.length > 0 && (
-                <div style={{ marginTop: 8 }}>
-                  <div style={{ fontSize: 7, color: "#3a4555", letterSpacing: 1, marginBottom: 5 }}>DB — TOP SCHEMES</div>
-                  {stats.schemes.map(([s, n]) => (
-                    <div key={s} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                      <div style={{ width: 28, height: 18, borderRadius: 3, background: `${SCHEME_COLOR[s] || "#4a5568"}22`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <span style={{ fontSize: 7, fontWeight: 800, color: SCHEME_COLOR[s] || "#4a5568" }}>{schemeIcon(s)}</span>
-                      </div>
-                      <div style={{ flex: 1, height: 4, background: "#0e1424", borderRadius: 2, overflow: "hidden" }}>
-                        <div style={{ width: `${(n / stats.total) * 100}%`, height: "100%", background: SCHEME_COLOR[s] || "#4a5568", borderRadius: 2 }} />
-                      </div>
-                      <span style={{ fontSize: 7, color: "#4a5568", width: 36, textAlign: "right" }}>{n.toLocaleString()}</span>
-                    </div>
-                  ))}
-                  <div style={{ fontSize: 7, color: "#3a4555", letterSpacing: 1, margin: "10px 0 5px" }}>TOP PAÍSES</div>
-                  {stats.countries.map(([cc, n]) => (
-                    <div key={cc} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
-                      <span style={{ fontSize: 11, width: 24 }}>{flag(cc)}</span>
-                      <span style={{ fontSize: 8, color: "#8e8e93", width: 20 }}>{cc}</span>
-                      <div style={{ flex: 1, height: 3, background: "#0e1424", borderRadius: 2, overflow: "hidden" }}>
-                        <div style={{ width: `${(n / stats.countries[0][1]) * 100}%`, height: "100%", background: "#bf5af2", borderRadius: 2 }} />
-                      </div>
-                      <span style={{ fontSize: 7, color: "#4a5568", width: 28, textAlign: "right" }}>{n}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {tab === "batch" && (
-            <div style={{ padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ fontSize: 7, color: "#3a4555", letterSpacing: 1 }}>PEGA NÚMEROS (uno por línea)</div>
-              <textarea value={batch} onChange={e => setBatch(e.target.value)}
-                placeholder={"4242424242424242\n5555555555554444\n378282246310005"}
-                rows={8}
-                style={{ width: "100%", background: "#060810", border: "1px solid #1a2540", borderRadius: 6, padding: "7px 9px", color: "#e5e5e7", fontSize: 10, fontFamily: "monospace", resize: "vertical" }} />
-              <button onClick={runBatch}
-                style={{ padding: "8px 0", background: "#bf5af212", border: "1px solid #bf5af233", borderRadius: 7, color: "#bf5af2", fontSize: 9, fontWeight: 700 }}>
-                ⚡ VERIFICAR BATCH
-              </button>
-              {batchRes.length > 0 && (
-                <div style={{ fontSize: 8, color: "#4a5568" }}>
-                  {batchRes.filter(r => r.found).length}/{batchRes.length} encontrados ·{" "}
-                  {batchRes.filter(r => r.luhnOk).length} Luhn válidos
-                </div>
-              )}
-            </div>
-          )}
-
-          {tab === "luhn" && (
-            <div style={{ padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ fontSize: 7, color: "#3a4555", letterSpacing: 1 }}>VALIDAR ALGORITMO LUHN</div>
-              <input value={luhnInput}
-                onChange={e => setLuhnInput(e.target.value.replace(/[^\d\s-]/g, ""))}
-                placeholder="4242 4242 4242 4242"
-                style={{ width: "100%", background: "#060810", border: `1px solid ${luhnValid === null ? "#1a2540" : luhnValid ? "#32d74b44" : "#ff2d5544"}`, borderRadius: 6, padding: "9px 10px", color: luhnValid === null ? "#e5e5e7" : luhnValid ? "#32d74b" : "#ff2d55", fontSize: 13, fontFamily: "monospace", letterSpacing: 2, textAlign: "center" }} />
-              {luhnNum.length > 0 && (
-                <div style={{ background: luhnValid ? "#32d74b08" : "#ff2d5508", border: `1px solid ${luhnValid ? "#32d74b22" : "#ff2d5522"}`, borderRadius: 6, padding: "10px 12px", textAlign: "center" }}>
-                  <div style={{ fontSize: 20, fontWeight: 900, color: luhnValid ? "#32d74b" : "#ff2d55", fontFamily: "'Orbitron'", letterSpacing: 1 }}>
-                    {luhnValid === null ? "—" : luhnValid ? "VÁLIDO" : "INVÁLIDO"}
-                  </div>
-                  <div style={{ fontSize: 8, color: "#4a5568", marginTop: 3 }}>{luhnNum.length} dígitos</div>
-                </div>
-              )}
-              <div style={{ fontSize: 8, color: "#3a4555", lineHeight: 1.6 }}>
-                El algoritmo Luhn verifica que la secuencia numérica de una tarjeta es matemáticamente válida. No verifica que la tarjeta exista o tenga fondos.
-              </div>
-            </div>
-          )}
-        </aside>
-
-        {/* Main */}
-        <main style={{ flex: 1, overflowY: "auto", padding: 12, display: "flex", gap: 12 }}>
-          {/* BIN Lookup / Batch results */}
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ padding:12, display:"flex", flexDirection:"column", gap:10 }}>
 
             {tab === "lookup" && (
               <>
-                {db.length === 0 && (
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 10, padding: 60 }}>
-                    <div style={{ fontSize: 9, color: "#4a5568", animation: "blink 1.2s infinite" }}>Cargando base de datos BIN...</div>
+                <div style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444", letterSpacing:1 }}>BIN (6–8 DIGITS)</div>
+                <input
+                  value={query}
+                  onChange={e => setQuery(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                  placeholder="424242"
+                  maxLength={8}
+                  style={{
+                    ...INPUT,
+                    fontSize:18, letterSpacing:4, textAlign:"center",
+                    color:"#fff",
+                  }}
+                />
+                {query.length > 0 && query.length < 4 && (
+                  <div style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#333" }}>Enter at least 4 digits</div>
+                )}
+                {results.length > 0 && (
+                  <div style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#22c55e" }}>
+                    {results.length} match{results.length !== 1 ? "es" : ""}
                   </div>
                 )}
-                {db.length > 0 && query.length < 4 && (
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, padding: 60, color: "#2a3345" }}>
-                    <div style={{ fontSize: 28, color: "#ffd60a40" }}>▣</div>
-                    <div style={{ fontSize: 12, letterSpacing: 2, fontFamily: "'Orbitron'" }}>BIN CHECKER</div>
-                    <div style={{ fontSize: 9, color: "#1a2235", textAlign: "center", maxWidth: 300, lineHeight: 1.8 }}>
-                      Ingresa los primeros 4–8 dígitos de un número de tarjeta para identificar scheme, tipo, banco y país de emisión.<br/>
-                      Base: <span style={{ color: "#bf5af2" }}>{db.length.toLocaleString()} BINs</span> de {stats.schemes.length} redes.
-                    </div>
+
+                {/* Scheme chart */}
+                {stats.schemes.length > 0 && (
+                  <div style={{ marginTop:8 }}>
+                    <div style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444", letterSpacing:1, marginBottom:8 }}>TOP SCHEMES</div>
+                    {stats.schemes.map(([s, n]) => (
+                      <div key={s} style={{ display:"flex", alignItems:"center", gap:6, marginBottom:5 }}>
+                        <div style={{ width:28, height:16, borderRadius:3, background:`${SCHEME_COLOR[s]||"#444"}18`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                          <span style={{ fontSize:7, fontWeight:800, color:SCHEME_COLOR[s]||"#444" }}>{schemeIcon(s)}</span>
+                        </div>
+                        <div style={{ flex:1, height:3, background:"#111", borderRadius:2, overflow:"hidden" }}>
+                          <div style={{ width:`${(n/stats.total)*100}%`, height:"100%", background:SCHEME_COLOR[s]||"#444", borderRadius:2 }} />
+                        </div>
+                        <span style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444", width:36, textAlign:"right" }}>{n.toLocaleString()}</span>
+                      </div>
+                    ))}
                   </div>
-                )}
-                {results.length > 0 && results.map((b, i) => <BINCard key={i} bin={b} full />)}
-                {query.length >= 4 && results.length === 0 && (
-                  <div style={{ padding: 30, textAlign: "center", color: "#3a4555", fontSize: 10 }}>BIN {query} no encontrado en la base de datos</div>
                 )}
               </>
             )}
 
-            {tab === "batch" && batchRes.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                {batchRes.map((r, i) => (
-                  <div key={i} style={{ background: "#0a0e18", border: "1px solid #12182a", borderRadius: 8, padding: "8px 12px", display: "flex", gap: 10, alignItems: "center" }}>
-                    <span style={{ fontSize: 10, color: "#4a5568", fontFamily: "monospace", width: 180, flexShrink: 0 }}>{r.num}</span>
-                    <div style={{ flex: 1 }}>
-                      {r.found ? (
-                        <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                          <span style={{ fontSize: 9, color: SCHEME_COLOR[r.found.scheme] || "#8e8e93", fontWeight: 700 }}>{schemeIcon(r.found.scheme)}</span>
-                          <span style={{ fontSize: 8, color: TYPE_COLOR[r.found.type] || "#8e8e93" }}>{r.found.type}</span>
-                          <span style={{ fontSize: 8, color: "#8e8e93" }}>{flag(r.found.country)} {r.found.bank || r.found.country}</span>
-                        </div>
-                      ) : <span style={{ fontSize: 8, color: "#3a4555" }}>BIN no encontrado</span>}
-                    </div>
-                    <div style={{ display: "flex", gap: 5, flexShrink: 0 }}>
-                      <span style={{ fontSize: 7, padding: "1px 5px", borderRadius: 3, background: r.found ? "#32d74b12" : "#1a2540", color: r.found ? "#32d74b" : "#4a5568", fontWeight: 700 }}>DB</span>
-                      {r.num.length >= 13 && <span style={{ fontSize: 7, padding: "1px 5px", borderRadius: 3, background: r.luhnOk ? "#0a84ff12" : "#ff2d5512", color: r.luhnOk ? "#0a84ff" : "#ff2d55", fontWeight: 700 }}>LHN</span>}
-                    </div>
+            {tab === "batch" && (
+              <>
+                <div style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444", letterSpacing:1 }}>PASTE NUMBERS</div>
+                <textarea
+                  value={batch}
+                  onChange={e => setBatch(e.target.value)}
+                  placeholder={"4242424242424242\n5555555555554444\n378282246310005"}
+                  rows={8}
+                  style={{
+                    width:"100%", padding:"8px 10px",
+                    background:"#0a0a0a", border:"1px solid #282828",
+                    borderRadius:5, color:"#fff",
+                    fontFamily:"var(--font-mono)", fontSize:10,
+                    outline:"none", resize:"vertical",
+                  }}
+                />
+                <button
+                  onClick={runBatch}
+                  style={{
+                    height:30, background:"transparent", border:"1px solid #282828",
+                    borderRadius:5, color:"#888",
+                    fontFamily:"var(--font-mono)", fontSize:9, letterSpacing:1,
+                    cursor:"pointer",
+                  }}>
+                  RUN BATCH
+                </button>
+                {batchRes.length > 0 && (
+                  <div style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444" }}>
+                    {batchRes.filter(r => r.found).length}/{batchRes.length} found ·{" "}
+                    {batchRes.filter(r => r.luhnOk).length} Luhn valid
                   </div>
-                ))}
-              </div>
+                )}
+              </>
             )}
 
             {tab === "luhn" && (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, padding: 60, color: "#2a3345" }}>
-                <div style={{ fontSize: 40 }}>🔢</div>
-                <div style={{ fontSize: 12, letterSpacing: 2, fontFamily: "'Orbitron'" }}>LUHN VALIDATOR</div>
-                <div style={{ fontSize: 9, color: "#1a2235", textAlign: "center", maxWidth: 300, lineHeight: 1.8 }}>
-                  Usa el panel izquierdo para validar la checksum de cualquier número. Acepta espacios y guiones.
+              <>
+                <div style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444", letterSpacing:1 }}>VALIDATE LUHN</div>
+                <input
+                  value={luhnInput}
+                  onChange={e => setLuhnInput(e.target.value.replace(/[^\d\s-]/g, ""))}
+                  placeholder="4242 4242 4242 4242"
+                  style={{
+                    ...INPUT, fontSize:13, letterSpacing:2, textAlign:"center",
+                    borderColor: luhnValid === null ? "#282828" : luhnValid ? "rgba(34,197,94,.4)" : "rgba(239,68,68,.4)",
+                    color: luhnValid === null ? "#fff" : luhnValid ? "#22c55e" : "#ef4444",
+                  }}
+                />
+                {luhnNum.length > 0 && (
+                  <div style={{
+                    padding:"12px", borderRadius:6, textAlign:"center",
+                    background: luhnValid ? "rgba(34,197,94,.05)" : "rgba(239,68,68,.05)",
+                    border:`1px solid ${luhnValid ? "rgba(34,197,94,.2)" : "rgba(239,68,68,.2)"}`,
+                  }}>
+                    <div style={{ fontFamily:"var(--font-mono)", fontSize:18, fontWeight:700, color: luhnValid ? "#22c55e" : "#ef4444" }}>
+                      {luhnValid === null ? "—" : luhnValid ? "VALID" : "INVALID"}
+                    </div>
+                    <div style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444", marginTop:4 }}>{luhnNum.length} digits</div>
+                  </div>
+                )}
+                <div style={{ fontSize:9, color:"#333", lineHeight:1.7 }}>
+                  Luhn verifies the number sequence is mathematically valid. It does not verify the card exists or has funds.
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* ── MAIN CONTENT ── */}
+        <div style={{ flex:1, display:"flex", overflow:"hidden" }}>
+
+          {/* Results */}
+          <div style={{ flex:1, overflowY:"auto", padding:14, display:"flex", flexDirection:"column", gap:6 }}>
+
+            {tab === "lookup" && (
+              <>
+                {db.length === 0 && (
+                  <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center" }}>
+                    <div style={{ fontFamily:"var(--font-mono)", fontSize:9, color:"#333" }}>Loading BIN database…</div>
+                  </div>
+                )}
+                {db.length > 0 && query.length < 4 && (
+                  <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:10 }}>
+                    <div style={{ width:40, height:40, borderRadius:10, background:"#0a0a0a", border:"1px solid #1a1a1a", display:"flex", alignItems:"center", justifyContent:"center", fontSize:18 }}>◉</div>
+                    <div style={{ fontFamily:"var(--font-mono)", fontSize:11, color:"#333", letterSpacing:2 }}>BIN CHECKER</div>
+                    <div style={{ fontSize:11, color:"#1a1a1a", textAlign:"center", maxWidth:300, lineHeight:1.7 }}>
+                      Enter 4–8 digits to identify scheme, type, bank and country.<br/>
+                      Database: <span style={{ color:"#888" }}>{db.length.toLocaleString()} BINs</span>
+                    </div>
+                  </div>
+                )}
+                {results.map((b, i) => <BINCard key={i} bin={b} />)}
+                {query.length >= 4 && results.length === 0 && (
+                  <div style={{ padding:40, textAlign:"center", fontFamily:"var(--font-mono)", fontSize:9, color:"#333" }}>
+                    BIN {query} not found in database
+                  </div>
+                )}
+              </>
+            )}
+
+            {tab === "batch" && batchRes.length > 0 && batchRes.map((r, i) => (
+              <div key={i} style={{
+                display:"flex", alignItems:"center", gap:10,
+                padding:"8px 12px", background:"#0a0a0a",
+                border:"1px solid #1a1a1a", borderRadius:7,
+              }}>
+                <span style={{ fontFamily:"var(--font-mono)", fontSize:10, color:"#444", width:180, flexShrink:0 }}>{r.num}</span>
+                <div style={{ flex:1 }}>
+                  {r.found ? (
+                    <div style={{ display:"flex", gap:6, alignItems:"center", flexWrap:"wrap" }}>
+                      <span style={{ fontFamily:"var(--font-mono)", fontSize:9, color:SCHEME_COLOR[r.found.scheme]||"#888", fontWeight:700 }}>{schemeIcon(r.found.scheme)}</span>
+                      <span style={{ fontSize:9, color:"#444" }}>{r.found.type}</span>
+                      <span style={{ fontSize:9, color:"#333" }}>{flag(r.found.country)} {r.found.bank || r.found.country}</span>
+                    </div>
+                  ) : <span style={{ fontFamily:"var(--font-mono)", fontSize:9, color:"#333" }}>Not found</span>}
+                </div>
+                <div style={{ display:"flex", gap:4, flexShrink:0 }}>
+                  <span style={{ fontFamily:"var(--font-mono)", fontSize:7.5, padding:"1px 5px", borderRadius:3, background:r.found?"rgba(34,197,94,.1)":"#111", color:r.found?"#22c55e":"#444", fontWeight:700 }}>DB</span>
+                  {r.num.length >= 13 && <span style={{ fontFamily:"var(--font-mono)", fontSize:7.5, padding:"1px 5px", borderRadius:3, background:r.luhnOk?"rgba(59,130,246,.1)":"rgba(239,68,68,.1)", color:r.luhnOk?"#3b82f6":"#ef4444", fontWeight:700 }}>LHN</span>}
+                </div>
+              </div>
+            ))}
+
+            {tab === "luhn" && (
+              <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:10 }}>
+                <div style={{ fontFamily:"var(--font-mono)", fontSize:11, color:"#333", letterSpacing:2 }}>LUHN VALIDATOR</div>
+                <div style={{ fontSize:11, color:"#1a1a1a", textAlign:"center", maxWidth:300, lineHeight:1.7 }}>
+                  Use the left panel to validate any card number. Accepts spaces and dashes.
                 </div>
               </div>
             )}
           </div>
 
-          {/* Gateway Reference panel — always visible */}
-          <div style={{ width: 280, flexShrink: 0 }}>
-            <div style={{ background: "#080c14", border: "1px solid #12182a", borderRadius: 10, overflow: "hidden", position: "sticky", top: 0 }}>
-              <div style={{ padding: "9px 12px", borderBottom: "1px solid #0e1424", display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ fontSize: 9, color: "#bf5af2", letterSpacing: 2, fontWeight: 700 }}>GATEWAYS</span>
-                <span style={{ fontSize: 8, padding: "1px 5px", borderRadius: 3, background: "#bf5af215", color: "#bf5af2" }}>{filteredGw.length}</span>
-              </div>
-              <div style={{ padding: "8px 10px", borderBottom: "1px solid #0e1424" }}>
-                <input value={gwSearch} onChange={e => setGwSearch(e.target.value)} placeholder="Buscar gateway..."
-                  style={{ width: "100%", background: "#060810", border: "1px solid #1a2540", borderRadius: 5, padding: "5px 8px", color: "#e5e5e7", fontSize: 9, fontFamily: "monospace", marginBottom: 5 }} />
-                <div style={{ display: "flex", gap: 3, flexWrap: "wrap" }}>
-                  {[["all","Todos"],["pci","PCI-DSS"],["token","Token"],["2fa","2FA"],["bio","Biom."],["fraud","Fraude"]].map(([v,l]) => (
-                    <button key={v} onClick={() => setGwFilter(v)}
-                      style={{ fontSize: 7, padding: "2px 5px", background: gwFilter === v ? "#bf5af218" : "transparent", border: `1px solid ${gwFilter === v ? "#bf5af244" : "#1a2540"}`, borderRadius: 3, color: gwFilter === v ? "#bf5af2" : "#4a5568" }}>
-                      {l}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div style={{ maxHeight: 380, overflowY: "auto" }}>
-                {filteredGw.map((gw, i) => {
-                  const s = gw.security.toLowerCase();
-                  const features = [
-                    s.includes("pci") && "PCI",
-                    s.includes("token") && "Token",
-                    s.includes("dos factores") && "2FA",
-                    s.includes("biom") && "Bio",
-                    s.includes("fraude") && "Fraude",
-                  ].filter(Boolean);
-                  return (
-                    <div key={i} style={{ padding: "7px 12px", borderBottom: "1px solid #0a0e18" }}>
-                      <div style={{ fontSize: 9, color: "#e5e5e7", fontWeight: 600, marginBottom: 4 }}>{gw.name}</div>
-                      <div style={{ display: "flex", gap: 3, flexWrap: "wrap" }}>
-                        {features.length > 0 ? features.map(f => (
-                          <span key={f} style={{ fontSize: 6, padding: "1px 4px", borderRadius: 3, background: "#bf5af210", color: "#bf5af2", border: "1px solid #bf5af220" }}>{f}</span>
-                        )) : <span style={{ fontSize: 7, color: "#3a4555" }}>Sin info de seguridad</span>}
-                      </div>
-                    </div>
-                  );
-                })}
+          {/* Gateway reference panel */}
+          <div style={{ width:260, flexShrink:0, borderLeft:"1px solid #1a1a1a", display:"flex", flexDirection:"column" }}>
+            <div style={{ padding:"10px 14px", borderBottom:"1px solid #1a1a1a", display:"flex", alignItems:"center", gap:6, flexShrink:0 }}>
+              <span style={{ fontFamily:"var(--font-mono)", fontSize:9, color:"#444", letterSpacing:1 }}>GATEWAYS</span>
+              <span style={{ fontFamily:"var(--font-mono)", fontSize:9, background:"#111", border:"1px solid #1a1a1a", borderRadius:3, padding:"1px 5px", color:"#444" }}>{filteredGw.length}</span>
+            </div>
+            <div style={{ padding:"8px 10px", borderBottom:"1px solid #1a1a1a", display:"flex", flexDirection:"column", gap:6, flexShrink:0 }}>
+              <input
+                value={gwSearch}
+                onChange={e => setGwSearch(e.target.value)}
+                placeholder="Search gateway..."
+                style={{
+                  width:"100%", height:28, padding:"0 8px",
+                  background:"#0a0a0a", border:"1px solid #282828",
+                  borderRadius:4, color:"#fff",
+                  fontFamily:"var(--font-mono)", fontSize:9, outline:"none",
+                }}
+              />
+              <div style={{ display:"flex", gap:3, flexWrap:"wrap" }}>
+                {[["all","All"],["pci","PCI"],["token","Token"],["2fa","2FA"],["bio","Bio"],["fraud","Fraud"]].map(([v,l]) => (
+                  <button key={v} onClick={() => setGwFilter(v)} style={{
+                    height:20, padding:"0 7px",
+                    background: gwFilter===v ? "rgba(255,255,255,.08)" : "transparent",
+                    border:`1px solid ${gwFilter===v ? "#282828" : "#1a1a1a"}`,
+                    borderRadius:3, color: gwFilter===v ? "#888" : "#444",
+                    fontFamily:"var(--font-mono)", fontSize:7.5, cursor:"pointer",
+                  }}>{l}</button>
+                ))}
               </div>
             </div>
+            <div style={{ flex:1, overflowY:"auto" }}>
+              {filteredGw.map((gw, i) => {
+                const s = gw.security.toLowerCase();
+                const features = [
+                  s.includes("pci") && "PCI",
+                  s.includes("token") && "Token",
+                  s.includes("dos factores") && "2FA",
+                  s.includes("biom") && "Bio",
+                  s.includes("fraude") && "Fraud",
+                ].filter(Boolean);
+                return (
+                  <div key={i} style={{ padding:"8px 14px", borderBottom:"1px solid #0d0d0d" }}>
+                    <div style={{ fontSize:10, fontWeight:600, color:"#888", marginBottom:4 }}>{gw.name}</div>
+                    <div style={{ display:"flex", gap:3, flexWrap:"wrap" }}>
+                      {features.length > 0 ? features.map(f => (
+                        <span key={f} style={{ fontFamily:"var(--font-mono)", fontSize:7, padding:"1px 4px", borderRadius:3, background:"rgba(255,255,255,.04)", color:"#444", border:"1px solid #1a1a1a" }}>{f}</span>
+                      )) : <span style={{ fontSize:9, color:"#333" }}>No security info</span>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );

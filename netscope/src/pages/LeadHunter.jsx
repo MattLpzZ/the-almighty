@@ -1,148 +1,181 @@
 import { useState } from "react";
 import { useWorkspace } from "../context/WorkspaceContext.jsx";
 
-const AI = "http://localhost:7860";
+const SEV_COLOR = { CRITICAL:"#ef4444", HIGH:"#f97316", MEDIUM:"#f59e0b", LOW:"#3b82f6" };
+const SEV_BG    = { CRITICAL:"rgba(239,68,68,.1)", HIGH:"rgba(249,115,22,.1)", MEDIUM:"rgba(245,158,11,.1)", LOW:"rgba(59,130,246,.1)" };
 
-const AV_COLOR  = { NETWORK: "#ff2d55", ADJACENT: "#ff9f0a", LOCAL: "#ffd60a", PHYSICAL: "#32d74b" };
-const AC_COLOR  = { LOW: "#ff2d55", HIGH: "#32d74b" };
-const PR_COLOR  = { NONE: "#ff2d55", LOW: "#ff9f0a", HIGH: "#32d74b" };
-const UI_COLOR  = { NONE: "#ff2d55", REQUIRED: "#32d74b" };
-const IMP_COLOR = { HIGH: "#ff2d55", LOW: "#ffd60a", NONE: "#4a5568" };
-const SC_COLOR  = { CHANGED: "#ff9f0a", UNCHANGED: "#4a5568" };
+const AV_COLOR  = { NETWORK:"#ef4444", ADJACENT:"#f97316", LOCAL:"#f59e0b", PHYSICAL:"#22c55e" };
+const AC_COLOR  = { LOW:"#ef4444", HIGH:"#22c55e" };
+const PR_COLOR  = { NONE:"#ef4444", LOW:"#f97316", HIGH:"#22c55e" };
 
+// ── NVD direct fetch ──────────────────────────────────────────────────────────
+async function fetchNVD(days = 7, minScore = 7.0) {
+  const now   = new Date();
+  const start = new Date(now - days * 86400000);
+  const fmt   = d => d.toISOString().slice(0, 19) + ".000";
+  const url   = `https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=${fmt(start)}&pubEndDate=${fmt(now)}&cvssV3Severity=${minScore >= 9 ? "CRITICAL" : minScore >= 7 ? "HIGH" : "MEDIUM"}&resultsPerPage=40`;
+
+  const r = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!r.ok) throw new Error(`NVD ${r.status}`);
+  const d = await r.json();
+
+  return (d.vulnerabilities || []).map(({ cve }) => {
+    const m31 = cve.metrics?.cvssMetricV31?.[0];
+    const m30 = cve.metrics?.cvssMetricV30?.[0];
+    const m   = m31 || m30;
+    const score = m?.cvssData?.baseScore ?? 0;
+    if (score < minScore) return null;
+
+    const cvss = m?.cvssData;
+    const desc = cve.descriptions?.find(x => x.lang === "en")?.value || "";
+    const sev  = score >= 9 ? "CRITICAL" : score >= 7 ? "HIGH" : score >= 4 ? "MEDIUM" : "LOW";
+
+    const techs = (cve.configurations || []).flatMap(cfg =>
+      (cfg.nodes || []).flatMap(n =>
+        (n.cpeMatch || []).map(c => {
+          const parts = c.criteria?.split(":") || [];
+          return parts[4] ? `${parts[3]}:${parts[4]}` : null;
+        }).filter(Boolean)
+      )
+    ).slice(0, 10);
+
+    const refs = (cve.references || []).map(r => r.url).slice(0, 5);
+
+    return {
+      id:                  cve.id,
+      description:         desc,
+      score,
+      severity:            sev,
+      published:           cve.published?.slice(0, 10),
+      modified:            cve.lastModified?.slice(0, 10),
+      known_exploited:     false,
+      attack_vector:       cvss?.attackVector,
+      attack_complexity:   cvss?.attackComplexity,
+      privileges_required: cvss?.privilegesRequired,
+      user_interaction:    cvss?.userInteraction,
+      scope:               cvss?.scope,
+      conf_impact:         cvss?.confidentialityImpact,
+      integ_impact:        cvss?.integrityImpact,
+      avail_impact:        cvss?.availabilityImpact,
+      vector_string:       cvss?.vectorString,
+      exploitability_score: m?.exploitabilityScore ?? 0,
+      impact_score:        m?.impactScore ?? 0,
+      cwe:                 (cve.weaknesses || []).map(w => w.description?.[0]?.value).filter(Boolean).slice(0, 2),
+      technologies:        techs,
+      refs,
+    };
+  }).filter(Boolean);
+}
+
+// ── MetaTag chip ──────────────────────────────────────────────────────────────
 function MetaTag({ label, value, colors }) {
-  const c = (colors && colors[value]) || "#4a5568";
+  const c = (colors && colors[value]) || "#444";
   if (!value) return null;
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-      <span style={{ fontSize: 5.5, color: "#3a4555", letterSpacing: 0.8, textTransform: "uppercase" }}>{label}</span>
-      <span style={{ fontSize: 6.5, fontWeight: 700, color: c, background: `${c}14`,
-                     border: `1px solid ${c}33`, borderRadius: 3, padding: "1px 6px",
-                     letterSpacing: 0.3, whiteSpace: "nowrap" }}>{value}</span>
+    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:2 }}>
+      <span style={{ fontFamily:"var(--font-mono)", fontSize:7, color:"#333", letterSpacing:.5 }}>{label}</span>
+      <span style={{
+        fontFamily:"var(--font-mono)", fontSize:7.5, fontWeight:700,
+        color:c, background:`${c}12`, border:`1px solid ${c}28`,
+        borderRadius:3, padding:"1px 6px", letterSpacing:.3, whiteSpace:"nowrap",
+      }}>{value}</span>
     </div>
   );
 }
 
-function CveCard({ cve, onHunt, onAddExp }) {
+// ── CVE Card ─────────────────────────────────────────────────────────────────
+function CveCard({ cve, onAddExp }) {
   const [expanded, setExpanded] = useState(false);
-  const sev   = cve.severity || (cve.score >= 9 ? "CRITICAL" : cve.score >= 7 ? "HIGH" : "MEDIUM");
-  const sColor = cve.score >= 9 ? "#ff2d55" : cve.score >= 7 ? "#ff9f0a" : "#ffd60a";
+  const color = SEV_COLOR[cve.severity] || "#444";
 
   return (
     <div style={{
-      background: "#040810",
-      border: `1px solid ${cve.known_exploited ? "#ff2d5530" : "#0c1220"}`,
-      borderLeft: `3px solid ${sColor}`,
-      borderRadius: 6, marginBottom: 7, overflow: "hidden",
+      background:"#0a0a0a", border:"1px solid #1a1a1a",
+      borderLeft:`2px solid ${color}`,
+      borderRadius:7, overflow:"hidden", marginBottom:6,
     }}>
-      {/* Always-visible header */}
-      <div style={{ padding: "9px 12px", cursor: "pointer", userSelect: "none" }}
-           onClick={() => setExpanded(v => !v)}>
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+      {/* Header */}
+      <div
+        onClick={() => setExpanded(v => !v)}
+        style={{ padding:"10px 14px", cursor:"pointer", userSelect:"none" }}>
+        <div style={{ display:"flex", alignItems:"flex-start", gap:12 }}>
           {/* Score */}
-          <div style={{ minWidth: 34, textAlign: "center", flexShrink: 0 }}>
-            <div style={{ fontSize: 16, fontWeight: 900, color: sColor, lineHeight: 1 }}>{cve.score}</div>
-            <div style={{ fontSize: 5.5, color: `${sColor}80`, letterSpacing: 0.8, fontWeight: 700 }}>{sev}</div>
+          <div style={{ minWidth:38, textAlign:"center", flexShrink:0 }}>
+            <div style={{ fontFamily:"var(--font-mono)", fontSize:18, fontWeight:700, color, lineHeight:1 }}>{cve.score}</div>
+            <div style={{ fontFamily:"var(--font-mono)", fontSize:7, color:`${color}99`, letterSpacing:.5 }}>{cve.severity}</div>
           </div>
 
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 9, fontWeight: 700, color: "#c8ccd4", letterSpacing: 0.3 }}>{cve.id}</span>
+          <div style={{ flex:1, minWidth:0 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:6, flexWrap:"wrap", marginBottom:5 }}>
+              <span style={{ fontFamily:"var(--font-mono)", fontSize:11, fontWeight:700, color:"#fff" }}>{cve.id}</span>
               {cve.known_exploited && (
-                <span style={{ fontSize: 6, fontWeight: 700, color: "#ff2d55", background: "#ff2d5514",
-                               border: "1px solid #ff2d5544", borderRadius: 3, padding: "0 5px",
-                               letterSpacing: 0.5 }}>⚠ CISA KEV</span>
+                <span style={{ fontFamily:"var(--font-mono)", fontSize:7.5, fontWeight:700, color:"#ef4444", background:"rgba(239,68,68,.1)", border:"1px solid rgba(239,68,68,.3)", borderRadius:3, padding:"0 5px", letterSpacing:.5 }}>⚠ CISA KEV</span>
               )}
               {cve.cwe?.[0] && (
-                <span style={{ fontSize: 6, color: "#bf5af2", background: "#bf5af20c",
-                               border: "1px solid #bf5af228", borderRadius: 3, padding: "0 5px" }}>
-                  {cve.cwe[0]}
-                </span>
+                <span style={{ fontFamily:"var(--font-mono)", fontSize:7.5, color:"#8b5cf6", background:"rgba(139,92,246,.1)", border:"1px solid rgba(139,92,246,.2)", borderRadius:3, padding:"0 5px" }}>{cve.cwe[0]}</span>
               )}
               {cve.attack_vector && (
-                <span style={{ fontSize: 6, color: AV_COLOR[cve.attack_vector] || "#4a5568",
-                               background: `${AV_COLOR[cve.attack_vector] || "#4a5568"}10`,
-                               border: `1px solid ${AV_COLOR[cve.attack_vector] || "#4a5568"}28`,
-                               borderRadius: 3, padding: "0 5px" }}>
-                  {cve.attack_vector}
-                </span>
+                <span style={{ fontFamily:"var(--font-mono)", fontSize:7.5, color:AV_COLOR[cve.attack_vector]||"#444", background:`${AV_COLOR[cve.attack_vector]||"#444"}12`, border:`1px solid ${AV_COLOR[cve.attack_vector]||"#444"}28`, borderRadius:3, padding:"0 5px" }}>{cve.attack_vector}</span>
               )}
-              <span style={{ fontSize: 6, color: "#2a3345", marginLeft: "auto" }}>{cve.published}</span>
+              <span style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#333", marginLeft:"auto" }}>{cve.published}</span>
             </div>
-            <div style={{ fontSize: 7.5, color: "#6a7585", marginTop: 5, lineHeight: 1.55 }}>
-              {expanded
-                ? cve.description
-                : (cve.description?.slice(0, 160) || "") + ((cve.description?.length || 0) > 160 ? "…" : "")}
+            <div style={{ fontSize:10, color:"#444", lineHeight:1.6 }}>
+              {expanded ? cve.description : (cve.description?.slice(0, 180) || "") + ((cve.description?.length || 0) > 180 ? "…" : "")}
             </div>
           </div>
 
-          <span style={{ fontSize: 8, color: "#2a3345", flexShrink: 0, paddingTop: 2 }}>
+          <span style={{ fontFamily:"var(--font-mono)", fontSize:9, color:"#333", flexShrink:0, paddingTop:2 }}>
             {expanded ? "▲" : "▼"}
           </span>
         </div>
 
-        {/* Tech chips compact — collapsed only */}
+        {/* Tech chips */}
         {!expanded && cve.technologies?.length > 0 && (
-          <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 7, paddingLeft: 44 }}>
+          <div style={{ display:"flex", gap:4, flexWrap:"wrap", marginTop:8, paddingLeft:50 }}>
             {cve.technologies.slice(0, 5).map((t, i) => (
-              <span key={i} style={{ fontSize: 6, background: "#0a84ff0a", border: "1px solid #0a84ff22",
-                                     color: "#0a84ff70", borderRadius: 3, padding: "0 5px" }}>{t}</span>
+              <span key={i} style={{ fontFamily:"var(--font-mono)", fontSize:7.5, background:"rgba(59,130,246,.08)", border:"1px solid rgba(59,130,246,.2)", color:"rgba(59,130,246,.6)", borderRadius:3, padding:"0 5px" }}>{t}</span>
             ))}
-            {cve.technologies.length > 5 && (
-              <span style={{ fontSize: 6, color: "#1a2540" }}>+{cve.technologies.length - 5} más</span>
-            )}
+            {cve.technologies.length > 5 && <span style={{ fontSize:8, color:"#333" }}>+{cve.technologies.length - 5}</span>}
           </div>
         )}
       </div>
 
       {/* Expanded detail */}
       {expanded && (
-        <div style={{ borderTop: "1px solid #0b0f18", padding: "10px 12px 12px" }}>
+        <div style={{ borderTop:"1px solid #111", padding:"12px 14px", display:"flex", flexDirection:"column", gap:10 }}>
 
-          {/* CVSS vector breakdown */}
+          {/* CVSS breakdown */}
           {cve.attack_vector && (
-            <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 6, color: "#2a3345", letterSpacing: 1.5, fontWeight: 700, marginBottom: 7 }}>
+            <div>
+              <div style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444", letterSpacing:1, marginBottom:7 }}>
                 CVSS BREAKDOWN {cve.vector_string ? `— ${cve.vector_string}` : ""}
               </div>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                <MetaTag label="Attack Vector"   value={cve.attack_vector}       colors={AV_COLOR} />
-                <MetaTag label="Complexity"      value={cve.attack_complexity}   colors={AC_COLOR} />
-                <MetaTag label="Privileges Req." value={cve.privileges_required} colors={PR_COLOR} />
-                <MetaTag label="User Interaction" value={cve.user_interaction}   colors={UI_COLOR} />
-                <MetaTag label="Scope"           value={cve.scope}               colors={SC_COLOR} />
-                <MetaTag label="Confidentiality" value={cve.conf_impact}         colors={IMP_COLOR} />
-                <MetaTag label="Integrity"       value={cve.integ_impact}        colors={IMP_COLOR} />
-                <MetaTag label="Availability"    value={cve.avail_impact}        colors={IMP_COLOR} />
+              <div style={{ display:"flex", gap:10, flexWrap:"wrap" }}>
+                <MetaTag label="Attack Vector"    value={cve.attack_vector}       colors={AV_COLOR} />
+                <MetaTag label="Complexity"       value={cve.attack_complexity}   colors={AC_COLOR} />
+                <MetaTag label="Privileges Req."  value={cve.privileges_required} colors={PR_COLOR} />
+                <MetaTag label="User Interaction" value={cve.user_interaction}    />
+                <MetaTag label="Scope"            value={cve.scope}               />
+                <MetaTag label="Confidentiality"  value={cve.conf_impact}         />
+                <MetaTag label="Integrity"        value={cve.integ_impact}        />
+                <MetaTag label="Availability"     value={cve.avail_impact}        />
               </div>
             </div>
           )}
 
-          {/* Exploitability & Impact sub-scores */}
+          {/* Sub-scores */}
           {(cve.exploitability_score > 0 || cve.impact_score > 0) && (
-            <div style={{ display: "flex", gap: 12, marginBottom: 12 }}>
+            <div style={{ display:"flex", gap:16 }}>
               {cve.exploitability_score > 0 && (
                 <div>
-                  <div style={{ fontSize: 5.5, color: "#2a3345", letterSpacing: 1, marginBottom: 3 }}>EXPLOITABILITY</div>
-                  <div style={{ fontSize: 13, fontWeight: 800,
-                                color: cve.exploitability_score >= 3 ? "#ff9f0a" : "#32d74b" }}>
-                    {cve.exploitability_score.toFixed(1)}
-                  </div>
+                  <div style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444", letterSpacing:1, marginBottom:3 }}>EXPLOITABILITY</div>
+                  <div style={{ fontFamily:"var(--font-mono)", fontSize:14, fontWeight:700, color: cve.exploitability_score >= 3 ? "#f97316" : "#22c55e" }}>{cve.exploitability_score.toFixed(1)}</div>
                 </div>
               )}
               {cve.impact_score > 0 && (
                 <div>
-                  <div style={{ fontSize: 5.5, color: "#2a3345", letterSpacing: 1, marginBottom: 3 }}>IMPACT</div>
-                  <div style={{ fontSize: 13, fontWeight: 800,
-                                color: cve.impact_score >= 5 ? "#ff2d55" : "#ff9f0a" }}>
-                    {cve.impact_score.toFixed(1)}
-                  </div>
-                </div>
-              )}
-              {cve.modified && (
-                <div style={{ marginLeft: "auto" }}>
-                  <div style={{ fontSize: 5.5, color: "#2a3345", letterSpacing: 1, marginBottom: 3 }}>MODIFICADO</div>
-                  <div style={{ fontSize: 8, color: "#3a4555" }}>{cve.modified}</div>
+                  <div style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444", letterSpacing:1, marginBottom:3 }}>IMPACT</div>
+                  <div style={{ fontFamily:"var(--font-mono)", fontSize:14, fontWeight:700, color: cve.impact_score >= 5 ? "#ef4444" : "#f97316" }}>{cve.impact_score.toFixed(1)}</div>
                 </div>
               )}
             </div>
@@ -150,73 +183,62 @@ function CveCard({ cve, onHunt, onAddExp }) {
 
           {/* Affected products */}
           {cve.technologies?.length > 0 && (
-            <div style={{ marginBottom: 10 }}>
-              <div style={{ fontSize: 6, color: "#2a3345", letterSpacing: 1.5, fontWeight: 700, marginBottom: 6 }}>
-                PRODUCTOS AFECTADOS ({cve.technologies.length}) — click para buscar prospectos
+            <div>
+              <div style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444", letterSpacing:1, marginBottom:6 }}>
+                AFFECTED PRODUCTS ({cve.technologies.length})
               </div>
-              <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                {cve.technologies.map((t, i) => {
-                  const product = t.includes(":") ? t.split(":")[1] : t;
-                  return (
-                    <button key={i}
-                      onClick={() => onHunt(product, cve.id)}
-                      style={{ fontSize: 6.5, background: "#0a84ff0c", border: "1px solid #0a84ff28",
-                               color: "#0a84ff", borderRadius: 3, padding: "2px 7px",
-                               cursor: "pointer", fontFamily: "inherit",
-                               transition: "all .1s" }}
-                      onMouseEnter={e => { e.currentTarget.style.background = "#0a84ff20"; }}
-                      onMouseLeave={e => { e.currentTarget.style.background = "#0a84ff0c"; }}
-                      title={`Buscar empresas que usan ${product}`}>
-                      {t}
-                    </button>
-                  );
-                })}
+              <div style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
+                {cve.technologies.map((t, i) => (
+                  <span key={i} style={{
+                    fontFamily:"var(--font-mono)", fontSize:8, padding:"2px 7px",
+                    background:"rgba(59,130,246,.08)", border:"1px solid rgba(59,130,246,.2)",
+                    color:"#3b82f6", borderRadius:3,
+                  }}>{t}</span>
+                ))}
               </div>
             </div>
           )}
 
           {/* References */}
           {cve.refs?.length > 0 && (
-            <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 6, color: "#2a3345", letterSpacing: 1.5, fontWeight: 700, marginBottom: 5 }}>
-                REFERENCIAS ({cve.refs.length})
+            <div>
+              <div style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444", letterSpacing:1, marginBottom:5 }}>
+                REFERENCES
               </div>
               {cve.refs.map((r, i) => (
-                <div key={i}
-                     onClick={() => navigator.clipboard?.writeText(r).catch(() => {})}
-                     title="Click para copiar"
-                     style={{ fontSize: 6.5, color: "#0a84ff55", wordBreak: "break-all",
-                              lineHeight: 1.9, cursor: "pointer",
-                              padding: "1px 0",
-                              borderBottom: i < cve.refs.length - 1 ? "1px solid #070c12" : "none" }}>
+                <a key={i} href={r} target="_blank" rel="noreferrer" style={{
+                  display:"block", fontFamily:"var(--font-mono)", fontSize:8.5, color:"#3b82f6",
+                  textDecoration:"none", lineHeight:2, wordBreak:"break-all",
+                  opacity:.7,
+                }}
+                  onMouseEnter={e => e.currentTarget.style.opacity="1"}
+                  onMouseLeave={e => e.currentTarget.style.opacity=".7"}>
                   {r}
-                </div>
+                </a>
               ))}
             </div>
           )}
 
-          {/* Action row */}
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {cve.technologies?.length > 0 && (
-              <button
-                onClick={() => {
-                  const tech = cve.technologies[0];
-                  const product = tech.includes(":") ? tech.split(":")[1] : tech;
-                  onHunt(product, cve.id);
-                }}
-                style={{ fontSize: 7, padding: "4px 11px", background: "#0a84ff14",
-                         border: "1px solid #0a84ff44", borderRadius: 4, color: "#0a84ff",
-                         cursor: "pointer", letterSpacing: 0.5, fontFamily: "inherit" }}>
-                ◈ BUSCAR PROSPECTOS
-              </button>
-            )}
+          {/* Actions */}
+          <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+            <a
+              href={`https://nvd.nist.gov/vuln/detail/${cve.id}`}
+              target="_blank" rel="noreferrer"
+              style={{
+                height:28, padding:"0 12px",
+                display:"inline-flex", alignItems:"center",
+                fontFamily:"var(--font-mono)", fontSize:8, letterSpacing:.5,
+                background:"transparent", border:"1px solid #282828",
+                borderRadius:5, color:"#888", textDecoration:"none",
+              }}>NVD ↗</a>
             <button
               onClick={() => onAddExp(cve)}
-              style={{ fontSize: 7, padding: "4px 11px", background: "#32d74b12",
-                       border: "1px solid #32d74b40", borderRadius: 4, color: "#32d74b",
-                       cursor: "pointer", letterSpacing: 0.5, fontFamily: "inherit" }}>
-              + EXPEDIENTE
-            </button>
+              style={{
+                height:28, padding:"0 12px", borderRadius:5,
+                background:"rgba(34,197,94,.08)", border:"1px solid rgba(34,197,94,.25)",
+                color:"#22c55e", fontFamily:"var(--font-mono)", fontSize:8,
+                letterSpacing:.5, cursor:"pointer",
+              }}>+ FINDINGS</button>
           </div>
         </div>
       )}
@@ -224,263 +246,139 @@ function CveCard({ cve, onHunt, onAddExp }) {
   );
 }
 
-function HitCard({ hit, onScan }) {
-  return (
-    <div style={{ background: "#04060d", border: "1px solid #0f1520", borderRadius: 6,
-                  padding: "8px 10px", marginBottom: 4,
-                  display: "flex", alignItems: "center", gap: 10 }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 9, fontWeight: 700, color: "#32d74b" }}>{hit.domain}</div>
-        <div style={{ fontSize: 7, color: "#4a5568", marginTop: 2, lineHeight: 1.4, wordBreak: "break-word" }}>
-          {hit.snippet.slice(0, 100)}
-        </div>
-      </div>
-      <div style={{ display: "flex", gap: 5, flexShrink: 0 }}>
-        <button
-          onClick={() => onScan(hit.domain)}
-          style={{ fontSize: 7, padding: "3px 8px",
-                   background: "#32d74b18", border: "1px solid #32d74b40",
-                   borderRadius: 4, color: "#32d74b", cursor: "pointer",
-                   letterSpacing: 0.5, fontFamily: "inherit" }}>
-          AUDITAR
-        </button>
-      </div>
-    </div>
-  );
-}
-
+// ── Main ──────────────────────────────────────────────────────────────────────
 export default function LeadHunter() {
-  const { setActiveTarget, addTarget, addCve, addFinding, setBoardOpen, launchTool } = useWorkspace();
-  const [tab,         setTab]         = useState("cves");
-  const [cves,        setCves]        = useState([]);
-  const [loadingCve,  setLoadingCve]  = useState(false);
-  const [days,        setDays]        = useState(7);
-  const [minScore,    setMinScore]    = useState(7);
-  const [cveError,    setCveError]    = useState("");
+  const { addCve, addFinding, setBoardOpen } = useWorkspace();
 
-  const [huntTech,    setHuntTech]    = useState("");
-  const [huntGeo,     setHuntGeo]     = useState(".do");
-  const [hits,        setHits]        = useState([]);
-  const [huntCve,     setHuntCve]     = useState("");
-  const [loadingHunt, setLoadingHunt] = useState(false);
-
-  const S = { width: "100%", background: "#04060d", border: "1px solid #1a2540",
-              borderRadius: 5, padding: "6px 8px", color: "#c8ccd4",
-              fontSize: 9, fontFamily: "inherit", outline: "none" };
-  const L = { fontSize: 7, color: "#4a5568", letterSpacing: 1, marginBottom: 4, display: "block" };
-  const TabBtn = (active) => ({
-    padding: "5px 14px", fontSize: 8, letterSpacing: 1, fontWeight: 700,
-    background: active ? "#0a84ff18" : "transparent",
-    border: `1px solid ${active ? "#0a84ff60" : "#0f1520"}`,
-    borderRadius: 4, color: active ? "#0a84ff" : "#4a5568",
-    cursor: "pointer", fontFamily: "inherit",
-  });
+  const [cves,       setCves]       = useState([]);
+  const [loading,    setLoading]    = useState(false);
+  const [error,      setError]      = useState("");
+  const [days,       setDays]       = useState(7);
+  const [minScore,   setMinScore]   = useState(7);
 
   async function loadCves() {
-    setLoadingCve(true);
+    setLoading(true);
     setCves([]);
-    setCveError("");
+    setError("");
     try {
-      const r = await fetch(`${AI}/api/leads/cve-feed?days=${days}&min_score=${minScore}`);
-      const d = await r.json();
-      if (d.error) setCveError(d.error);
-      setCves(d.cves || []);
-    } catch(e) { setCveError(String(e)); }
-    setLoadingCve(false);
+      const data = await fetchNVD(days, minScore);
+      setCves(data.sort((a, b) => b.score - a.score));
+    } catch (e) {
+      setError(e.message || "NVD request failed");
+    }
+    setLoading(false);
   }
 
-  async function hunt(tech, cveId = "") {
-    if (!tech.trim()) return;
-    setLoadingHunt(true);
-    setHits([]);
-    setHuntTech(tech);
-    setHuntCve(cveId);
-    setTab("hunt");
-    try {
-      const r = await fetch(`${AI}/api/leads/tech-hunt`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ technology: tech, geo: huntGeo, limit: 30 }),
-      });
-      const d = await r.json();
-      setHits(d.hits || []);
-    } catch { }
-    setLoadingHunt(false);
-  }
-
-  function addToExpediente(cve) {
-    addCve({
-      cveId:    cve.id,
-      cvss:     cve.score,
-      severity: cve.severity,
-      desc:     cve.description?.slice(0, 120),
-      tech:     cve.technologies?.[0] || "",
-      targetId: "global",
-    });
+  function addToFindings(cve) {
+    addCve({ cveId:cve.id, cvss:cve.score, severity:cve.severity, desc:cve.description?.slice(0,120), tech:cve.technologies?.[0]||"", targetId:"global" });
     if (cve.known_exploited) {
-      addFinding({
-        severity: "CRITICAL",
-        type:     "known-exploited",
-        detail:   `${cve.id} está en CISA KEV — activamente explotado`,
-        url:      `https://nvd.nist.gov/vuln/detail/${cve.id}`,
-      });
+      addFinding({ severity:"CRITICAL", type:"known-exploited", detail:`${cve.id} is in CISA KEV — actively exploited`, url:`https://nvd.nist.gov/vuln/detail/${cve.id}` });
     }
     setBoardOpen(true);
   }
 
-  function scanTarget(domain) {
-    addTarget({ value: domain, type: "domain", addedFrom: "lead-hunter" });
-    setActiveTarget(domain);
-    launchTool("payment", { value: domain });
-  }
+  const INPUT = {
+    height:30, padding:"0 10px",
+    background:"#0a0a0a", border:"1px solid #282828",
+    borderRadius:5, color:"#fff",
+    fontFamily:"var(--font-mono)", fontSize:10, outline:"none",
+  };
 
   return (
-    <div style={{ height: "100%", display: "flex", flexDirection: "column",
-                  background: "#060810", color: "#c8ccd4",
-                  fontFamily: "'IBM Plex Mono',monospace", overflow: "hidden" }}>
+    <div style={{ display:"flex", flexDirection:"column", flex:1, overflow:"hidden", background:"#000" }}>
 
-      {/* Tabs */}
-      <div style={{ display: "flex", gap: 6, padding: "10px 20px",
-                    borderBottom: "1px solid #0b0f1a", flexShrink: 0 }}>
-        <button style={TabBtn(tab === "cves")} onClick={() => setTab("cves")}>CVE MONITOR</button>
-        <button style={TabBtn(tab === "hunt")} onClick={() => setTab("hunt")}>TECH HUNTER</button>
+      {/* Controls */}
+      <div style={{
+        display:"flex", alignItems:"flex-end", gap:12,
+        padding:"12px 20px", borderBottom:"1px solid #1a1a1a",
+        flexShrink:0, flexWrap:"wrap",
+      }}>
+        <div>
+          <div style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444", letterSpacing:1, marginBottom:5 }}>DAYS BACK</div>
+          <select value={days} onChange={e => setDays(+e.target.value)} style={{ ...INPUT, width:120 }}>
+            <option value={3}>3 days</option>
+            <option value={7}>7 days</option>
+            <option value={14}>14 days</option>
+            <option value={30}>30 days</option>
+          </select>
+        </div>
+        <div>
+          <div style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444", letterSpacing:1, marginBottom:5 }}>MIN CVSS</div>
+          <select value={minScore} onChange={e => setMinScore(+e.target.value)} style={{ ...INPUT, width:120 }}>
+            <option value={7}>7.0+ (High)</option>
+            <option value={8}>8.0+</option>
+            <option value={9}>9.0+ (Critical)</option>
+          </select>
+        </div>
+        <button
+          onClick={loadCves}
+          disabled={loading}
+          style={{
+            height:30, padding:"0 20px", borderRadius:5,
+            background: loading ? "transparent" : "#fff",
+            border:`1px solid ${loading ? "#282828" : "#fff"}`,
+            color: loading ? "#444" : "#000",
+            fontFamily:"var(--font-mono)", fontSize:10, fontWeight:700,
+            letterSpacing:1, cursor: loading ? "not-allowed" : "pointer",
+            transition:"all .1s",
+          }}>
+          {loading ? "LOADING NVD…" : "LOAD CVEs →"}
+        </button>
+
         {cves.length > 0 && (
-          <span style={{ marginLeft: "auto", fontSize: 7, color: "#2a3345",
-                         display: "flex", alignItems: "center", gap: 4 }}>
-            <span style={{ color: "#0a84ff" }}>{cves.length}</span> CVEs cargados
-          </span>
+          <div style={{ marginLeft:"auto", display:"flex", gap:16 }}>
+            {[
+              { l:"TOTAL", v:cves.length, c:"#fff" },
+              { l:"CRITICAL", v:cves.filter(c=>c.severity==="CRITICAL").length, c:"#ef4444" },
+              { l:"HIGH", v:cves.filter(c=>c.severity==="HIGH").length, c:"#f97316" },
+            ].map(s => (
+              <div key={s.l} style={{ display:"flex", alignItems:"baseline", gap:5 }}>
+                <span style={{ fontFamily:"var(--font-mono)", fontSize:14, fontWeight:700, color:s.c }}>{s.v}</span>
+                <span style={{ fontFamily:"var(--font-mono)", fontSize:8, color:"#444", letterSpacing:1 }}>{s.l}</span>
+              </div>
+            ))}
+          </div>
         )}
       </div>
 
       {/* Content */}
-      <div style={{ flex: 1, overflow: "auto", padding: "14px 16px" }}>
+      <div style={{ flex:1, overflowY:"auto", padding:"16px 20px" }}>
 
-        {/* ── CVE MONITOR ── */}
-        {tab === "cves" && (
-          <>
-            <div style={{ display: "flex", gap: 10, marginBottom: 14, alignItems: "flex-end" }}>
-              <div style={{ flex: 1 }}>
-                <label style={L}>DÍAS ATRÁS</label>
-                <select value={days} onChange={e => setDays(+e.target.value)} style={S}>
-                  <option value={3}>3 días</option>
-                  <option value={7}>7 días</option>
-                  <option value={14}>14 días</option>
-                  <option value={30}>30 días</option>
-                </select>
-              </div>
-              <div style={{ flex: 1 }}>
-                <label style={L}>CVSS MÍNIMO</label>
-                <select value={minScore} onChange={e => setMinScore(+e.target.value)} style={S}>
-                  <option value={7}>7.0+</option>
-                  <option value={8}>8.0+</option>
-                  <option value={9}>9.0+ (Críticos)</option>
-                </select>
-              </div>
-              <button
-                onClick={loadCves}
-                disabled={loadingCve}
-                style={{ padding: "6px 18px", fontSize: 8, fontWeight: 700, letterSpacing: 1,
-                         background: loadingCve ? "#0a84ff08" : "#0a84ff1c",
-                         border: "1px solid #0a84ff50", borderRadius: 5,
-                         color: "#0a84ff", cursor: loadingCve ? "not-allowed" : "pointer",
-                         fontFamily: "inherit" }}>
-                {loadingCve ? "CARGANDO..." : "CARGAR CVEs"}
-              </button>
-            </div>
-
-            {cveError && (
-              <div style={{ fontSize: 7, color: "#ff2d55", background: "#ff2d5508",
-                            border: "1px solid #ff2d5520", borderRadius: 4,
-                            padding: "6px 10px", marginBottom: 10 }}>
-                Error NVD: {cveError}
-              </div>
-            )}
-
-            {cves.length === 0 && !loadingCve && !cveError && (
-              <div style={{ textAlign: "center", color: "#2a3345", fontSize: 8,
-                            padding: "50px 0", letterSpacing: 1 }}>
-                Presiona CARGAR CVEs para obtener vulnerabilidades recientes del NVD
-              </div>
-            )}
-
-            {cves.map(cve => (
-              <CveCard
-                key={cve.id}
-                cve={cve}
-                onHunt={(tech, id) => hunt(tech, id)}
-                onAddExp={addToExpediente}
-              />
-            ))}
-          </>
+        {/* Error */}
+        {error && (
+          <div style={{
+            fontFamily:"var(--font-mono)", fontSize:9,
+            color:"#ef4444", background:"rgba(239,68,68,.06)",
+            border:"1px solid rgba(239,68,68,.2)",
+            borderRadius:6, padding:"10px 14px", marginBottom:14,
+          }}>
+            NVD error: {error}
+          </div>
         )}
 
-        {/* ── TECH HUNTER ── */}
-        {tab === "hunt" && (
-          <>
-            <div style={{ display: "flex", gap: 10, marginBottom: 14, alignItems: "flex-end" }}>
-              <div style={{ flex: 2 }}>
-                <label style={L}>TECNOLOGÍA A BUSCAR</label>
-                <input
-                  value={huntTech}
-                  onChange={e => setHuntTech(e.target.value)}
-                  onKeyDown={e => e.key === "Enter" && hunt(huntTech)}
-                  placeholder="WooCommerce, Shopify, PrestaShop, Magento..."
-                  style={S}
-                />
-              </div>
-              <div style={{ flex: 1 }}>
-                <label style={L}>FILTRO GEO</label>
-                <input
-                  value={huntGeo}
-                  onChange={e => setHuntGeo(e.target.value)}
-                  placeholder=".do"
-                  style={S}
-                />
-              </div>
-              <button
-                onClick={() => hunt(huntTech)}
-                disabled={loadingHunt || !huntTech.trim()}
-                style={{ padding: "6px 16px", fontSize: 8, fontWeight: 700, letterSpacing: 1,
-                         background: "#32d74b18", border: "1px solid #32d74b50",
-                         borderRadius: 5, color: "#32d74b", fontFamily: "inherit",
-                         cursor: loadingHunt || !huntTech.trim() ? "not-allowed" : "pointer" }}>
-                {loadingHunt ? "BUSCANDO..." : "BUSCAR"}
-              </button>
+        {/* Empty */}
+        {!loading && cves.length === 0 && !error && (
+          <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:10, padding:"80px 0" }}>
+            <div style={{ width:40, height:40, borderRadius:10, background:"#0a0a0a", border:"1px solid #1a1a1a", display:"flex", alignItems:"center", justifyContent:"center", fontSize:18 }}>◬</div>
+            <div style={{ fontFamily:"var(--font-mono)", fontSize:11, color:"#333", letterSpacing:2 }}>CVE HUNTER</div>
+            <div style={{ fontSize:11, color:"#1a1a1a", textAlign:"center", maxWidth:280, lineHeight:1.7 }}>
+              Press LOAD CVEs to fetch recent vulnerabilities directly from NVD/NIST
             </div>
-
-            {huntCve && (
-              <div style={{ fontSize: 7, color: "#0a84ff", background: "#0a84ff08",
-                            border: "1px solid #0a84ff1e", borderRadius: 4,
-                            padding: "5px 10px", marginBottom: 10, letterSpacing: 0.5 }}>
-                Buscando prospectos para <span style={{ color: "#ff9f0a" }}>{huntCve}</span> → tech: {huntTech}
-              </div>
-            )}
-
-            {hits.length === 0 && !loadingHunt && (
-              <div style={{ textAlign: "center", color: "#2a3345", fontSize: 8,
-                            padding: "50px 0", letterSpacing: 1 }}>
-                Busca una tecnología o haz click en un producto afectado de un CVE
-              </div>
-            )}
-
-            {loadingHunt && (
-              <div style={{ textAlign: "center", color: "#0a84ff", fontSize: 8,
-                            padding: "40px 0", letterSpacing: 1 }}>
-                Rastreando la web...
-              </div>
-            )}
-
-            {hits.length > 0 && (
-              <div style={{ fontSize: 7, color: "#2a3345", marginBottom: 10, letterSpacing: 0.5 }}>
-                <span style={{ color: "#32d74b" }}>{hits.length}</span> PROSPECTOS — click AUDITAR para payment analysis
-              </div>
-            )}
-
-            {hits.map((hit, i) => (
-              <HitCard key={i} hit={hit} onScan={scanTarget} />
-            ))}
-          </>
+          </div>
         )}
+
+        {/* Loading */}
+        {loading && (
+          <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:8, padding:"60px 0" }}>
+            <div style={{ fontFamily:"var(--font-mono)", fontSize:9, color:"#444", letterSpacing:2 }}>QUERYING NVD…</div>
+            <div style={{ fontSize:9, color:"#333" }}>nvd.nist.gov · rate limited to 1 req/6s</div>
+          </div>
+        )}
+
+        {/* CVE list */}
+        {cves.map(cve => (
+          <CveCard key={cve.id} cve={cve} onAddExp={addToFindings} />
+        ))}
       </div>
     </div>
   );
