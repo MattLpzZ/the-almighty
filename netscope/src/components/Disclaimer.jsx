@@ -72,22 +72,22 @@ export default function Disclaimer({ onAccept }) {
             {
               icon: "⬡",
               color: "#32d74b",
-              text: "NetScope is an open-source OSINT and vulnerability intelligence tool designed for security researchers, penetration testers, and IT professionals.",
+              text: "The Almighty is an open-source OSINT aggregation tool for security researchers, penetration testers, and IT professionals. It queries publicly available databases — no active scanning is performed.",
             },
             {
               icon: "◎",
               color: "#ffd60a",
-              text: "All scans and queries use publicly available data sources (Shodan InternetDB, ipinfo.io, AlienVault OTX, NVD, crt.sh). No active exploitation is performed.",
+              text: "All data comes from public sources: Shodan InternetDB, ipinfo.io, AlienVault OTX, NVD, crt.sh. Using this tool is legally equivalent to searching the same information in a web browser.",
             },
             {
               icon: "◉",
               color: "#ff9f0a",
-              text: "You must have explicit written authorization from the system owner before scanning any target. Unauthorized scanning may violate local and international law (CFAA, GDPR, etc.).",
+              text: "Acting on intelligence gathered here against any system requires explicit written authorization from its legal owner. Unauthorized use may violate CFAA, Ley 53-07, GDPR, or equivalent laws in your jurisdiction.",
             },
             {
               icon: "⊙",
               color: "#ff2d55",
-              text: "The developers assume no liability for misuse of this tool. By proceeding, you accept full legal responsibility for your actions.",
+              text: "The developers, contributors, and maintainers bear zero liability for misuse. Full legal, civil, and criminal responsibility rests solely with the operator. See LEGAL.md for the complete liability framework.",
             },
           ].map((item, i) => (
             <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
@@ -115,7 +115,7 @@ export default function Disclaimer({ onAccept }) {
             {checked && <span style={{ color: "#000", fontSize: 9, fontWeight: 900, lineHeight: 1 }}>✓</span>}
           </div>
           <span style={{ fontSize: 9, color: checked ? "#c5d0dc" : "#4a5568", lineHeight: 1.6 }}>
-            I confirm that I am a security professional and will only scan systems I own or have explicit written authorization to test. I accept full responsibility for my use of this tool.
+            I am a security professional or researcher. I will only act on intelligence gathered here against systems I own or have explicit written authorization to test. I have read LEGAL.md and accept sole and complete legal responsibility for all my actions using this tool.
           </span>
         </label>
 
@@ -135,11 +135,11 @@ export default function Disclaimer({ onAccept }) {
             fontFamily: "inherit",
             transition: "all .15s",
           }}>
-          ACKNOWLEDGE &amp; ENTER NETSCOPE →
+          I ACCEPT FULL RESPONSIBILITY — ENTER →
         </button>
 
         <p style={{ fontSize: 7.5, color: "#1e2a3a", textAlign: "center", margin: 0 }}>
-          For educational and authorized security research purposes only · MIT License · soymattlpzz
+          Authorized use only · MIT License · LEGAL.md · github.com/MattLpzZ/the-almighty
         </p>
       </div>
     </div>

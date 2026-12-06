@@ -12,6 +12,7 @@
 **Open-source OSINT & vulnerability intelligence platform — no API keys, no paywalls, no excuses.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-white.svg?style=flat-square)](LICENSE)
+[![Legal](https://img.shields.io/badge/Legal-Framework-red?style=flat-square)](LEGAL.md)
 [![React](https://img.shields.io/badge/React-19-61dafb?style=flat-square&logo=react)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-5-646cff?style=flat-square&logo=vite)](https://vitejs.dev)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](CONTRIBUTING.md)
@@ -149,6 +150,20 @@ The Almighty uses **publicly available data only**. It does not:
 **You** are responsible for what you scan. Only use this tool against systems you own or have explicit written authorization to test. Unauthorized reconnaissance may violate the CFAA, GDPR, or local equivalents.
 
 > Read the disclaimer in the app. It's not just legalese — it means something.
+
+---
+
+## Legal
+
+The Almighty follows the same legal model as Nmap, Metasploit, and Burp Suite: **the tool is neutral — the operator is responsible.**
+
+- All data comes from public sources. No active scanning is performed.
+- Using this tool is legally equivalent to searching an IP on shodan.io from your browser.
+- Acting on intelligence gathered here against unauthorized targets may violate CFAA, Ley 53-07, GDPR, or local equivalents.
+- The developers bear zero liability for user actions. Full responsibility rests with the operator.
+
+**→ Read the full framework: [LEGAL.md](LEGAL.md)**  
+**→ Responsible disclosure: [SECURITY.md](SECURITY.md)**
 
 ---
 
