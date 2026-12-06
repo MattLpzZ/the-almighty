@@ -34,3 +34,7 @@ Thumbs.db
 # Logs
 *.log
 logs/
+
+# Backend runtime data
+backend/data/
+backend/.env
