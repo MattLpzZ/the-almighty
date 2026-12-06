@@ -3,7 +3,7 @@ import { useWorkspace } from "./context/WorkspaceContext.jsx";
 import Overview       from "./pages/Overview.jsx";
 import NetScopeApp    from "./NetScopeApp.jsx";
 import TargetProfiler from "./pages/TargetProfiler.jsx";
-import WebRecon       from "./components/WebRecon.jsx";
+import ExposedSearch  from "./components/ExposedSearch.jsx";
 import LeadHunter     from "./pages/LeadHunter.jsx";
 import DorkGenerator  from "./pages/DorkGenerator.jsx";
 import BINChecker     from "./pages/BINChecker.jsx";
@@ -15,7 +15,7 @@ const NAV = [
     { id:"overview",  icon:"◈", label:"Overview"       },
     { id:"scanner",   icon:"⬡", label:"IP Scanner"     },
     { id:"domain",    icon:"⊙", label:"Domain Intel"   },
-    { id:"recon",     icon:"◎", label:"Web Recon"      },
+    { id:"recon",     icon:"◎", label:"Exposed Search" },
   ]},
   { section: "OSINT", items: [
     { id:"username",  icon:"◉", label:"Username Hunter", badge:"NEW", coming:true },
@@ -34,7 +34,7 @@ const NAV = [
 const COMPONENTS = {
   scanner:  NetScopeApp,
   domain:   TargetProfiler,
-  recon:    WebRecon,
+  recon:    ExposedSearch,
   cve:      LeadHunter,
   dorks:    DorkGenerator,
   bin:      BINChecker,
